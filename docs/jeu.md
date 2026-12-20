@@ -42,7 +42,7 @@ Constantes dans `src/lib/scoring.ts` (`ROGUE_MAX`, `ROGUE_VIES_DEPART`, `ROGUE_S
 - **Tutoriel** : affiché une seule fois (popin `ModeConfirmModal`), ensuite la tuile
   lance directement la run. Le tutoriel général est dans `src/features/tutorial/`.
 
-## Duel en ligne (V2 — serveur arbitre + UI + amis/défis + historique, phases 1-4 livrées)
+## Duel en ligne (V2 — complet : serveur arbitre, UI, amis/défis, historique, matchmaking)
 
 Règles validées par le client. Le **serveur fait foi** (arbitre) : détails dans
 `docs/stockage-d1.md` (architecture KV/DO/D1) et `docs/securite.md` (anti-triche).
@@ -53,8 +53,8 @@ Règles validées par le client. Le **serveur fait foi** (arbitre) : détails da
   « tour par tour » et « asynchrone » sont prévus (colonne `duels.format`) mais pas
   encore actifs (`lireConfigDuel` les refuse).
 - **Questions** : au choix du créateur — thème + niveau précis, ou tirage aléatoire
-  tous thèmes (`modeQuestions` = 'theme' | 'aleatoire'). Le matchmaking (phase 5)
-  utilisera l'aléatoire.
+  tous thèmes (`modeQuestions` = 'theme' | 'aleatoire'). Le matchmaking utilise
+  l'aléatoire.
 - **Synchronisation** : graine serveur commune ; chaque client tire la série depuis
   son corpus local et propose son tirage ; le serveur compare les 2 propositions et
   diffuse le set retenu SANS la bonne réponse (versions de corpus différentes ou
@@ -74,6 +74,10 @@ Règles validées par le client. Le **serveur fait foi** (arbitre) : détails da
 - **Types** : `amical` (entre amis ou par code, **hors ELO** — victoires/défaites +
   historique détaillé des points par question) et `classe` (matchmaking contre un
   inconnu, **ELO** — `api/elo.ts`, initial 1000, K = 32, appliqué en fin de duel).
+- **Matchmaking** (file d'attente classée) : bouton « Jouer contre un inconnu » du
+  lobby duel ; appariement par ELO proche (±100, +10/s d'attente) puis FIFO strict
+  après 60 s (`durable-objects/matchmaking-engine.ts`, DO singleton `Matchmaking`) ;
+  la room créée est de type `classe` (aléatoire) et l'ELO bouge en fin de duel.
 - **Comptes** : compte connecté requis (session Bearer) ; les invités ne peuvent pas
   dueler en ligne. Le duel local 1v1 sur le même appareil est inchangé.
 - **Amis & défis** (phase 3) : ajout par pseudo ou code ami `VQ-XXXXXX`, demande à

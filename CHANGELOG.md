@@ -5,6 +5,28 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Ajouté (duel en ligne, phase 5/5 : matchmaking classé)
+- **Matchmaking contre un inconnu** : Durable Object singleton `Matchmaking`
+  (`durable-objects/Matchmaking.ts`, binding `MATCHMAKING` + migration wrangler
+  tag `v2`, logique PURE `matchmaking-engine.ts`) et route WebSocket
+  `/api/matchmaking` (`api/matchmaking.ts`) : token vérifié avant l'upgrade,
+  **ELO lu en base D1** (jamais déclaré par le client), handshake-safe (le client
+  envoie `sync` à l'ouverture, rien côté serveur pendant le 101).
+- **Règle d'appariement** : ELO le plus proche dans ±100 au départ, tolérance
+  élargie de +10/s, **FIFO strict après 60 s** ; alarm périodique (10 s) ;
+  sections critiques sérialisées (`blockConcurrencyWhile`). À l'appariement, le
+  DO crée la room KV (config `type: 'classe'`, aléatoire) et notifie les 2
+  joueurs, qui rejoignent par le flux duel normal — l'ELO (K=32) est appliqué en
+  fin de duel par `DuelRoom`.
+- **Client** : bouton « Jouer contre un inconnu (classé) » dans le lobby duel,
+  phase `matchmaking` du reducer (temps d'attente affiché), écran
+  `FileAttenteMatchmaking.tsx` avec annulation, `apiMatchmakingSocket()` +
+  messages miroir `MessageMatchmaking`.
+- Tests : 7 tests moteur pur, 4 tests route, 4 tests reducer, 4 tests composant ;
+  **E2E réel** : 3 clients — appariement via la file, duel classé complet,
+  ELO 1016/984 en base, delta +16 dans l'historique, classement à jour, annulation
+  d'un client en attente (15 contrôles OK).
+
 ### Ajouté (duel en ligne, phase 4/5 : historique et classement ELO)
 - **Routes de lecture de l'historique** (`api/duels.ts`, câblées dans
   `worker-api.ts`) : `GET /api/duels` (mes duels, résumés orientés « vu par

@@ -36,9 +36,19 @@ id = "2e95c8f1ba2449b5b83f9614d1aa12a9"  # créé avec npx wrangler kv namespace
 name = "DUEL_ROOMS"
 class_name = "DuelRoom"
 
+# Durable Object singleton = file de matchmaking des duels classés (WebSocket
+# /api/matchmaking, idFromName('global') : une seule file pour tous les joueurs).
+[[durable_objects.bindings]]
+name = "MATCHMAKING"
+class_name = "Matchmaking"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DuelRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Matchmaking"]
 
 [env.preview]
 ENVIRONMENT = "preview"

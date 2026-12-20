@@ -21,6 +21,7 @@ export type PhaseDuel =
   | 'initialisation'
   | 'partie'
   | 'resultat'
+  | 'matchmaking'
   | 'erreur';
 
 export interface EtatDuelClient {
@@ -47,6 +48,9 @@ export interface EtatDuelClient {
   reconnexionEnCours: boolean;
   resultat: ResultatDuelClient | null;
   elo: EloDuelClient | null;
+  /** Début de la recherche d'adversaire classée (null hors matchmaking) : le
+   *  temps d'attente affiché = maintenant - matchmakingDepuis. */
+  matchmakingDepuis: number | null;
 }
 
 export const etatInitialDuel: EtatDuelClient = {
@@ -73,10 +77,12 @@ export const etatInitialDuel: EtatDuelClient = {
   reconnexionEnCours: false,
   resultat: null,
   elo: null,
+  matchmakingDepuis: null,
 };
 
 export type ActionDuel =
   | { type: 'connexion'; roomId: string | null; config: ConfigDuelClient | null; maintenant: number }
+  | { type: 'matchmaking_debut'; maintenant: number }
   | { type: 'message'; msg: MessageServeur }
   | { type: 'pret_envoye' }
   | { type: 'repondu_local'; index: number; choix: number }
@@ -215,6 +221,15 @@ export function duelReducer(etat: EtatDuelClient, action: ActionDuel): EtatDuelC
         phase: 'connexion',
         roomId: action.roomId,
         config: action.config,
+        maintenant: action.maintenant,
+      };
+    case 'matchmaking_debut':
+      // Entrée dans la file de matchmaking classé (phase dedicated + horodatage
+      // pour l'affichage du temps d'attente ; le tick met à jour `maintenant`).
+      return {
+        ...etatInitialDuel,
+        phase: 'matchmaking',
+        matchmakingDepuis: action.maintenant,
         maintenant: action.maintenant,
       };
     case 'message':

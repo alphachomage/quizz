@@ -86,8 +86,9 @@ vérité : `durable-objects/duel-types.ts` + `DuelRoom.ts`).
   JSON `DetailDuel`). Le client n'écrit PAS dans l'historique local `parties`
   pour un duel en ligne (évite les doublons).
 - Pas d'XP/badges pour l'instant sur les duels en ligne (à définir plus tard).
-- ELO : uniquement les duels `classe` (matchmaking, phase 5) ; les duels créés ici
-  sont `amical` (hors ELO, décision client).
+- ELO : uniquement les duels `classe` (matchmaking contre un inconnu, section
+  ci-dessous) ; les duels créés à la main ou par défi sont `amical` (hors ELO,
+  décision client).
 
 ## Historique & classement ELO (phase 4)
 
@@ -107,6 +108,30 @@ vérité : `durable-objects/duel-types.ts` + `DuelRoom.ts`).
   seulement correct/incorrect + points + temps), section « Classement ELO »
   (`SectionClassementElo.tsx`, bascule Global / Mes amis). Types miroir dans
   `src/lib/api.ts` (`DuelResume`, `DetailDuel`, `ClassementEloRow`…).
+
+## Matchmaking classé (phase 5)
+
+- **Serveur** : Durable Object singleton `Matchmaking` (`durable-objects/Matchmaking.ts`,
+  binding `MATCHMAKING`, idFromName('global') — une seule file, migration wrangler
+  tag `v2`). Route WebSocket `/api/matchmaking?token=` (`api/matchmaking.ts`) :
+  token vérifié AVANT l'upgrade, pseudo = celui du token, **ELO lu en base D1**
+  (jamais déclaré par le client) posé en header `x-voltquiz-elo`.
+- **Règle d'appariement** (logique PURE `durable-objects/matchmaking-engine.ts`,
+  testée sans workerd) : ELO le plus proche dans une tolérance de ±100 au départ,
+  élargie de +10 par seconde d'attente ; **FIFO strict après 60 s**. Alarm
+  périodique (10 s) qui réévalue la file.
+- **Handshake** (leçon DuelRoom) : rien n'est envoyé pendant l'upgrade 101 ; le
+  client envoie `sync` à l'ouverture et seuls les candidats ayant synchronisé
+  (`pret`) sont appariables. L'inscription n'envoie rien.
+- **Appariement** : room KV créée par le DO via `creerRoomKV` (config `type:
+  'classe'`, aléatoire, TTL 1 h), message `{type:'apparie', roomId, adversaire}`
+  aux 2 joueurs, qui rejoignent la room par le flux duel normal — l'ELO est
+  appliqué en fin de duel par `DuelRoom` (`api/elo.ts`, K=32).
+- **Client** : bouton « Jouer contre un inconnu (classé) » dans `LobbyDuel.tsx`,
+  phase `matchmaking` du reducer (`matchmakingDepuis` + tick pour le temps
+  d'attente), écran `FileAttenteMatchmaking.tsx` (temps écoulé, règle rappelée,
+  Annuler), socket via `apiMatchmakingSocket()` (`src/lib/api.ts`), messages
+  miroir `MessageMatchmaking` dans `src/lib/duelProtocol.ts`.
 
 ## Tests
 
@@ -130,3 +155,10 @@ vérité : `durable-objects/duel-types.ts` + `DuelRoom.ts`).
   E2E réel : duel amical COMPLET joué via WS puis relu par les routes
   (21 contrôles OK : résumés inversés, détail 10 questions, V/D, classement,
   ELO inchangé après un amical).
+  Phase 5 : `tests/unit/worker/matchmaking-engine.test.ts` (7 tests : range,
+  ELO proche, élargissement, FIFO 60 s), `tests/unit/worker/api-matchmaking.test.ts`
+  (4 tests : token, ELO en base, singleton), `tests/unit/features/duelReducer-matchmaking.test.ts`
+  (4 tests), `tests/unit/features/matchmaking-client.test.tsx` (4 tests) ;
+  E2E réel : 3 clients — 2 appariés via la file puis duel classé complet
+  (15 contrôles OK : room type classe, ELO 1016/984 en base, delta +16 dans
+  l'historique, classement à jour) + 1 client en attente qui annule.

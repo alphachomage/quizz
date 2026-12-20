@@ -96,6 +96,13 @@ dédiée, fonctionne même **sans internet**.
 5. À la fin : vainqueur, scores, et bouton **« Revanche »** (nouveau code à partager).
 6. Si quelqu'un se déconnecte, il a **25 secondes pour revenir** (une seule fois),
    sinon il perd le duel par forfait.
+7. **Duel classé contre un inconnu** : dans le lobby « Duel en ligne », section
+   **« Duel classé »**, bouton « Jouer contre un inconnu (classé) ». Le serveur
+   te trouve un adversaire de **ELO proche** (la tolérance s'élargit avec le
+   temps d'attente, et après 60 s le premier arrivé est servi). Ce duel-là fait
+   **bouger ton ELO** (visible dans l'écran Amis, section « Classement ELO ») ;
+   les duels entre amis n'y touchent pas. Tu peux annuler la recherche à tout
+   moment.
 
 ---
 
@@ -115,8 +122,9 @@ dédiée, fonctionne même **sans internet**.
    section « Défis reçus ») et clique **« Accepter »** : vous êtes réunis dans le
    même duel, la partie démarre toute seule. Un défi expire après **24 h** sans
    réponse ; tu peux l'**annuler** en quittant le salon.
-6. Les duels entre amis sont **hors classement ELO** (réservé aux duels classés
-   contre des inconnus, à venir).
+6. Les duels entre amis sont **hors classement ELO** (seuls les duels classés
+   contre un inconnu — bouton « Jouer contre un inconnu (classé) » du lobby duel —
+   font bouger l'ELO).
 7. **Historique** : dans l'écran Amis, la section « Mes duels récents » liste tes
    duels (victoire/défaite, scores) avec un bouton « Détail » (points question
    par question) ; le bouton « Historique » sur un ami affiche votre face à face

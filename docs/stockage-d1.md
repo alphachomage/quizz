@@ -115,8 +115,10 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
 ## Côté serveur
 
 - `wrangler.toml` : bindings `DB` (D1 `voltquiz`, id `3b0a1123-13c6-4d55-8872-d817138fdbd7`),
-  `ROOMS` (KV id `2e95c8f1ba2449b5b83f9614d1aa12a9`), `DUEL_ROOMS` (Durable Object) +
-  migration `v1`. **Plus de `V2_ENABLED`** : supprimé, la base est le
+  `ROOMS` (KV id `2e95c8f1ba2449b5b83f9614d1aa12a9`), `DUEL_ROOMS` (Durable Object,
+  migration `v1`) + `MATCHMAKING` (Durable Object singleton — file de matchmaking
+  classé, migration `v2`, `durable-objects/Matchmaking.ts` + logique pure
+  `matchmaking-engine.ts`). **Plus de `V2_ENABLED`** : supprimé, la base est le
   défaut (chaque route renvoie 503 « binding manquant » si D1/KV/DO n'est pas configuré).
 - `migrations/0001_init.sql` : tables comptes, parties, records, xp, soumissions, kv.
   `migrations/0002_sync_client.sql` : renomme `kv` -> `sync_client`, ajoute
@@ -148,14 +150,16 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   orientés « vu par moi » SANS le détail JSON, `/<id>` détail complet réservé aux
   participants, `/amis/<pseudo>` V/D/égalités contre un ami accepté),
   `/api/classement-elo` (`?amis=1` : moi + amis acceptés),
+  `/api/matchmaking` (WebSocket de la file classée — token vérifié avant
+  l'upgrade, ELO lu en base, DO singleton `MATCHMAKING`),
   `/api/ping|health` (ouverts), `/api/stats` (session), `/api/csp-report` (ouvert).
   Toutes : validation, `Cache-Control: no-store`, rate limit 30/min/IP + 5/min sur
   `/api/auth/*` (dans `worker.ts`). Plafond de body : 64 Ko en général,
   **1 Mo pour `/api/kv/*`** (l'historique `voltquiz_parties` — 500 parties avec
   détail — dépasse 64 Ko).
 - `durable-objects/DuelRoom.ts` + `duel-engine.ts` + `duel-types.ts` : **duel en
-  ligne (V2 — serveur, UI, amis/défis et historique/classement ELO livrés,
-  phases 1-4 ; matchmaking phase 5)**. Répartition
+  ligne (V2 complet — serveur arbitre, UI, amis/défis, historique/classement ELO,
+  matchmaking)**. Répartition
   des rôles : **KV ROOMS** = config de la room + découverte (créée par
   `POST /api/room` avec config validée, TTL 1 h) ; **Durable Object** = état live
   autoritaire (machine à états `duel-engine.ts`, module pur testé sans workerd),

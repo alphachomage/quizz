@@ -168,5 +168,7 @@ export default {
   },
 };
 
-// Classe Durable Object exportée (requise par wrangler pour le binding DUEL_ROOMS).
+// Classes Durable Object exportées (requises par wrangler pour les bindings
+// DUEL_ROOMS et MATCHMAKING).
 export { DuelRoom } from './durable-objects/DuelRoom.js';
+export { Matchmaking } from './durable-objects/Matchmaking.js';

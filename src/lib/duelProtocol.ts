@@ -144,3 +144,13 @@ export interface ContexteDuel {
   /** Défi à l'origine de la reunion : le salon d'attente surveille sa réponse. */
   defiId: string | null;
 }
+
+/** Messages du matchmaking (miroir de durable-objects/Matchmaking.ts, V2 phase 5).
+ *  Le client envoie {type:'sync'} à l'ouverture (jamais d'envoi serveur pendant
+ *  le handshake 101), puis {type:'annuler'} ou {type:'ping'}. */
+export type MessageMatchmaking =
+  | { type: 'inscrit'; position: number }
+  | { type: 'apparie'; roomId: string; adversaire: { pseudoAffiche: string; elo: number } }
+  | { type: 'annule' }
+  | { type: 'pong'; maintenantServeur: number }
+  | { type: 'erreur'; message: string };

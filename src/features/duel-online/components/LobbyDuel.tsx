@@ -155,6 +155,19 @@ export default function LobbyDuel({ duel, themes, onHome }: LobbyDuelProps): Rea
         </button>
       </section>
 
+      <section className="duel-carte" aria-label="Duel classé">
+        <h2>
+          <Icon nom="trophy" taille={20} /> Duel classé
+        </h2>
+        <p className="duel-note">
+          Affronte un inconnu de ELO proche (matchmaking) : 10 questions aléatoires en
+          simultané. Ton ELO bouge à la fin du duel.
+        </p>
+        <button className="btn-principal" onClick={duel.rejoindreMatchmaking}>
+          <Icon nom="swords" taille={16} /> Jouer contre un inconnu (classé)
+        </button>
+      </section>
+
       <section className="duel-carte" aria-label="Rejoindre un duel">
         <h2>Rejoindre avec un code</h2>
         <label className="duel-champ">
