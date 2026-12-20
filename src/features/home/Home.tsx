@@ -35,6 +35,7 @@ export interface HomeProps {
   onLeaderboard: () => void;
   onStats: () => void;
   onBadges: () => void;
+  onDuelEnLigne: () => void;
   onChangePrefs: (prefs: Prefs) => void;
   onTutorial: () => void;
 }
@@ -51,6 +52,7 @@ export default function Home({
   onLeaderboard,
   onStats,
   onBadges,
+  onDuelEnLigne,
   onChangePrefs,
   onTutorial,
 }: HomeProps): ReactElement {
@@ -84,7 +86,7 @@ export default function Home({
         </h1>
       </header>
 
-      <ModeTabs a={a} />
+      <ModeTabs a={a} onDuelEnLigne={onDuelEnLigne} />
       <BadgeBanner a={a} isGuest={isGuest} />
 
       <nav className="liens-accueil" aria-label="Autres actions">

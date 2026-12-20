@@ -35,7 +35,8 @@ tests/
 ├── setup.ts                      # mocks : localStorage nettoyé, AudioContext, vibrate,
 │                                 # matchMedia, crypto.subtle (webcrypto), fetch, canvas
 ├── fixtures/questions.fixture.ts # makeQuestion/makeTheme/mulberry32 — JAMAIS les vrais fichiers
-├── unit/lib/                     # scoring, draw, daily, similarity, accounts, suggestions, badges, titles, schema, repositories, storage-d1 (file d'attente D1)
+├── unit/lib/                     # scoring, draw, daily, similarity, accounts, suggestions, badges, titles, schema, repositories, storage-d1 (file d'attente D1),
+│                                 #   duelDraw (tirage déterministe du duel), duelProtocol (horloge/temps restant)
 ├── unit/shared/                  # useStorage : snapshots stables (régression React #185)
 ├── unit/worker/                  # routes API (D1/KV factices) : api-kv, api-auth-moderation,
 │                                 #   api-auth-codeami, api-classement, api-duel-pseudo,
@@ -43,7 +44,10 @@ tests/
 │                                 #   api-questions-communautaires, api-elo + duel-engine
 │                                 #   (moteur de duel en ligne : machine à états complète,
 │                                 #   module pur testé sans workerd)
-├── unit/features/                # game-draw, result-persist, stats-compute
+├── unit/features/                # game-draw, result-persist, stats-compute,
+│                                 #   duelReducer (machine à états client du duel en ligne,
+│                                 #   module pur), duel-online (parcours composant complet
+│                                 #   avec faux WebSocket : lobby → salon → partie → résultat)
 ├── integration/                  # game-solo, game-duel, game-rogue, game-daily, game-quit,
 │                                 # app-shell (parcours complet invité -> partie)
 ├── scripts/                      # quality (règles), questions-import, questions-lint : racine de

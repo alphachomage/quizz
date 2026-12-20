@@ -1,0 +1,308 @@
+/* VQuizz — duel en ligne (feature duel-online) : lobby, salon, partie, résultat.
+   Tokens uniquement (var(--…)), AUCUN dégradé, classes en français.
+   Importé dans styles.css juste avant contraste.css (qui reste près de la fin). */
+
+.duel-ecran {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--esp-16) var(--esp-8) var(--esp-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-16);
+}
+
+.duel-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  flex-wrap: wrap;
+}
+.duel-entete h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  font-size: 1.4rem;
+  margin: 0;
+}
+.duel-compte {
+  color: var(--texte-doux);
+  font-weight: 600;
+}
+
+.duel-carte {
+  background: var(--carte);
+  border: 1px solid var(--bordure);
+  border-radius: var(--radius-carte);
+  padding: var(--esp-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  box-shadow: var(--ombre-carte);
+}
+.duel-carte h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.duel-panel {
+  align-items: center;
+  text-align: center;
+  gap: var(--esp-12);
+  padding: var(--esp-24);
+}
+.duel-panel h1,
+.duel-panel h2 {
+  margin: 0;
+}
+
+.duel-choix-mode {
+  display: flex;
+  gap: var(--esp-8);
+}
+.duel-choix {
+  flex: 1;
+  padding: var(--esp-8);
+  border-radius: var(--radius-pilule);
+  border: 1px solid var(--bordure);
+  background: var(--carte-2);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.duel-choix.actif {
+  background: var(--accent1);
+  color: var(--texte-sur-accent);
+  border-color: var(--accent1);
+  font-weight: 700;
+}
+
+.duel-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  font-weight: 600;
+}
+.duel-champ select,
+.duel-champ input {
+  padding: var(--esp-8);
+  border-radius: var(--radius-moyen);
+  border: 1px solid var(--bordure);
+  background: var(--fond);
+  color: var(--texte);
+  font: inherit;
+}
+.duel-note {
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+  margin: 0;
+}
+.duel-erreur {
+  color: var(--erreur-texte);
+  background: var(--erreur-fond);
+  border: 1px solid var(--erreur);
+  border-radius: var(--radius-moyen);
+  padding: var(--esp-8);
+  margin: 0;
+}
+
+.duel-code {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  margin: 0;
+  padding: var(--esp-8) var(--esp-16);
+  background: var(--fond);
+  border-radius: var(--radius-moyen);
+  border: 1px dashed var(--bordure);
+  user-select: all;
+}
+.duel-actions {
+  display: flex;
+  gap: var(--esp-8);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.duel-joueurs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+}
+.duel-joueurs li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+
+.duel-scores {
+  display: flex;
+  gap: var(--esp-16);
+  flex-wrap: wrap;
+}
+.duel-score {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.duel-banniere {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  background: var(--erreur-fond);
+  color: var(--erreur-texte);
+  border: 1px solid var(--erreur);
+  border-radius: var(--radius-moyen);
+  padding: var(--esp-8);
+  margin: 0;
+}
+.duel-minuteur-fond {
+  height: 10px;
+  border-radius: var(--radius-pilule);
+  background: var(--carte-2);
+  overflow: hidden;
+}
+.duel-minuteur {
+  height: 100%;
+  background: var(--accent1);
+  transition: width 0.2s linear;
+}
+.duel-minuteur.danger {
+  background: var(--erreur);
+  animation: duel-tremble 0.3s infinite;
+}
+@keyframes duel-tremble {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+.duel-theme {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--couleur, var(--texte-doux));
+  font-weight: 700;
+  margin: 0;
+}
+.duel-question {
+  font-size: 1.25rem;
+  margin: 0;
+  animation: pop var(--dur-pop) ease-out;
+}
+.duel-reponses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-8);
+}
+.duel-reponse {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-12);
+  border-radius: var(--radius-moyen);
+  border: 2px solid var(--bordure);
+  background: var(--carte);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform var(--dur-rapide),
+    border-color var(--dur-rapide);
+}
+.duel-reponse:hover:not(:disabled) {
+  border-color: var(--accent1);
+  transform: translateY(-2px);
+}
+.duel-reponse:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.duel-reponse:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+.duel-reponse.selected {
+  border-color: var(--accent1);
+  background: var(--carte-2);
+}
+.duel-reponse.correcte {
+  background: var(--succes);
+  border-color: var(--succes);
+  color: var(--texte-sur-accent);
+  animation: pop var(--dur-pop) ease-out;
+}
+.duel-reponse.fausse {
+  background: var(--erreur);
+  border-color: var(--erreur);
+  color: var(--blanc);
+  animation: shake var(--dur-standard) ease-out;
+}
+.duel-lettre {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: var(--radius-rond);
+  background: var(--accent1);
+  color: var(--texte-sur-accent);
+  font-weight: 800;
+}
+.duel-statut {
+  min-height: 1.4em;
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+.duel-bonne {
+  margin: 0;
+  text-align: center;
+}
+.duel-quitter {
+  align-self: center;
+  margin-top: var(--esp-8);
+}
+.duel-scores-final {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.duel-scores-final li {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-8);
+  border-radius: var(--radius-moyen);
+  background: var(--carte-2);
+}
+.duel-scores-final li.gagnant {
+  outline: 2px solid var(--accent1);
+}
+.duel-elo {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--accent1);
+  margin: 0;
+}
+.duel-resultat h1 {
+  font-size: 1.8rem;
+}
+
+@media (max-width: 480px) {
+  .duel-reponses {
+    grid-template-columns: 1fr;
+  }
+}

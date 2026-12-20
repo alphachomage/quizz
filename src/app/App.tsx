@@ -96,6 +96,12 @@ function Shell(): ReactElement {
     if (tutorialKey) markTutorialSeen(tutorialKey);
     setTutoOuvert(false);
   }
+  // Lien d'invitation ?duel=<code> : ouvrir directement l'écran duel en ligne
+  // (le lobby du feature lit le code dans l'URL et rejoint automatiquement).
+  useEffect(() => {
+    if (flags.duel && session && !isGuest) nav.navigateTo('duel-en-ligne');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
   function start(cfg: NavConfig): void {
     prendreSnapshot(); // badges/titres débloqués AVANT la partie
     nav.start(cfg);

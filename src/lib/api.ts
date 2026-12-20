@@ -3,6 +3,7 @@
 // (sync_client, auth, parties, records, XP, soumissions, admin check, rooms).
 // Zéro dépendance, fetch natif.
 import { currentOrigin } from './nav.js';
+import type { ConfigDuelClient } from './duelProtocol.js';
 
 const BASE = '/api';
 
@@ -151,16 +152,18 @@ export interface XpResponse {
   xp: number;
 }
 
-/** Room de duel éphémère stockée en KV (TTL 1 h). */
+/** Room de duel éphémère stockée en KV (TTL 1 h), avec sa config validée serveur. */
 export interface Room {
   id: string;
   createur: string | null;
   createdAt: string;
+  config?: ConfigDuelClient & { format?: string };
 }
 
 export interface CreateRoomResponse {
   ok: boolean;
   id: string;
+  config?: Room['config'];
 }
 
 export interface RoomResponse {
@@ -323,19 +326,25 @@ export const apiSaveXp = (pseudo: string, themeId: string, xp: number): Promise<
   });
 
 // Rooms de duel éphémères (KV) + WebSocket vers le Durable Object (V2).
-export const apiCreateRoom = (pseudo: string): Promise<CreateRoomResponse> =>
+// La config du duel est validée côté serveur (lireConfigDuel, duel-types.ts) :
+// type 'amical' | 'classe', thème+niveau ou aléatoire. Le pseudo n'est PLUS envoyé
+// dans le body : le serveur le déduit du token de session (anti-usurpation).
+export interface ConfigRoomPayload {
+  type?: 'amical' | 'classe';
+  themeId?: string | null;
+  niveau?: string | null;
+  modeQuestions?: 'theme' | 'aleatoire';
+}
+export const apiCreateRoom = (config: ConfigRoomPayload = {}): Promise<CreateRoomResponse> =>
   appel('/room', {
     method: 'POST',
-    body: JSON.stringify({
-      pseudo,
-    }),
+    body: JSON.stringify(config),
   });
-export const apiJoinRoom = (id: string, pseudo: string): Promise<RoomResponse> =>
+export const apiJoinRoom = (id: string): Promise<RoomResponse> =>
   appel('/room/rejoindre', {
     method: 'POST',
     body: JSON.stringify({
       id,
-      pseudo,
     }),
   });
 export const apiRoom = (id: string): Promise<RoomResponse> =>

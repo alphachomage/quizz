@@ -143,7 +143,8 @@ interaction ou un événement de jeu, vérifier :
   `modes.css`, `parametres.css`, `tuto.css`, `propositions.css`, `signaler.css`,
   `deblocage.css`, `streak.css`, `suggestions.css`, `epure.css`, `mobile.css`,
   `animations.css`, `modale-niveau.css`, `partie-points.css`, `classement-filtres.css`,
-  `accueil-extras.css`, `stats-avancees.css`, `boutons.css`, `feedback.css` = animations de
+  `accueil-extras.css`, `stats-avancees.css`, `boutons.css`, `duel-en-ligne.css`
+  (duel en ligne : lobby, salon, partie, résultat), `feedback.css` = animations de
   feedback du jeu, transitions d'écran, barre d'XP des résultats).
 - `src/styles/palette.css` : surcharges du **thème clair** (`body.theme-clair`) + règles
   transverses de contraste (texte foncé sur fond accent).
@@ -203,7 +204,7 @@ indicatif 200 lignes par fichier (souple, voir AGENTS.md).
 modes, parametres, tuto, resultat, stats, partie-points, classement-filtres, signaler, rogue,
 accessibilite, palette, streak, badges, profil, partage, epure, suggestions, deblocage,
 stats-avancees, modale-niveau, accueil-extras, admin-dashboard, carrousel-themes, ecusson,
-partie-compacte, contraste, feedback`
+partie-compacte, duel-en-ligne, contraste, feedback`
 
 Pourquoi : des modules se surchargent volontairement (`modes.css` après `accueil.css` pour
 `.mode-tab`, `palette.css` et `accessibilite.css` après les écrans d'origine). Les coupures

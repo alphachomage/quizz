@@ -1,7 +1,6 @@
 // Tests du moteur de duel en ligne (durable-objects/duel-engine.ts), module pur :
 // machine à états complète sans workerd — rejoint, tirage comparé, réponses scorées
 // par le serveur, timeouts, reconnexion 25 s une fois, forfait, résultat.
-/* global Env */
 import { describe, expect, it } from 'vitest';
 import { DuelEngine } from '../../../durable-objects/duel-engine.js';
 import {

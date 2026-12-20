@@ -5,6 +5,37 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Ajouté (duel en ligne, phase 2/5 : interface joueur)
+- **Écran « Duel en ligne »** (`src/features/duel-online/`) : lobby (créer un duel
+  à thème+niveau ou aléatoire, rejoindre par code), salon d'attente avec code à
+  copier et **lien d'invitation `?duel=<code>`** (ouverture directe + reunion
+  automatique), partie en simultané (minuteur synchronisé sur l'horloge serveur,
+  scores et progression de l'adversaire en direct, feedback de manche, bannières
+  de déconnexion/reconnexion), résultat (vainqueur, scores, delta ELO, revanche).
+  Gates : compte requis (pas les invités) et mode serveur `d1`.
+- **Tirage déterministe client** (`src/lib/duelDraw.ts`, module pur) : même graine
+  + config + corpus de base versionné = mêmes questions sur les 2 clients ; utilise
+  UNIQUEMENT `loadThemes()` + `CORPUS_VERSION` (jamais `useThemes()`, qui fusionne
+  des questions locales divergentes) ; filtre de forme miroir de la validation
+  serveur ; mélange des réponses seedé. Protocole miroir dans
+  `src/lib/duelProtocol.ts`, machine à états client pure dans `duelReducer.ts`.
+- **Tuile « Duel en ligne » activée** sur l'accueil (`ModeTabs.tsx`) : elle ouvrait
+  jusque-là un placeholder désactivé « à venir » ; le duel local sur le même
+  appareil reste désactivé (décision atelier visuel, commentée dans le code).
+- `apiCreateRoom` prend la config du duel (validée serveur), `apiJoinRoom` ne
+  prend plus de pseudo (le serveur le déduit du token). `CORPUS_VERSION` déclarée
+  dans `src/data/questions.d.ts`.
+- **Vérifié de bout en bout sur le runtime local** : 2 clients utilisant le VRAI
+  module de tirage et le VRAI corpus (16 thèmes) → serveur accepte les 2
+  propositions, en aléatoire ET en thème+niveau (16 contrôles OK). 25 nouveaux
+  tests (382 au total), couverture en hausse (global 60,5/53/58,9/62,4 ;
+  duelDraw et duelProtocol à 100 %).
+- Docs : nouveau `docs/features/duel-en-ligne.md`, README (section joueur
+  « Jouer en duel en ligne »), `docs/features/accueil.md`, `docs/design.md`
+  (nouvelle feuille `duel-en-ligne.css` importée avant `contraste.css`),
+  `docs/jeu.md`, `docs/stockage-d1.md`, `docs/securite.md`, `docs/tests.md`,
+  `docs/INDEX.md`.
+
 ### Ajouté (duel en ligne, phase 1/5 : serveur arbitre)
 - **Moteur de duel en ligne** (`durable-objects/duel-engine.ts`, module pur testé sans
   workerd) + Durable Object `DuelRoom.ts` réécrit en **arbitre autoritaire** : 10
