@@ -1,13 +1,17 @@
 // LobbyDuel.tsx — création d'un duel (thème+niveau ou aléatoire) et reunion par
 // code. Le lien d'invitation ?duel=<code> pré-remplit le code et lance la reunion
-// automatiquement (one-click pour l'invité).
-import { useEffect, useState } from 'react';
+// automatiquement (one-click pour l'invité). Affiche aussi les DÉFIS REÇUS des
+// amis (notification dans l'app) : accepter rejoint la room du défi directement.
+import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import Icon from '@shared/ui/Icon.jsx';
 import { readUrlParam } from '@lib/nav.js';
 import { clearUrlFlags } from '@app/urlFlags.js';
+import { apiAccepterDefi, apiDefis, apiRefuserDefi, type Defi } from '@lib/api.js';
 import type { LevelId, Theme } from '@lib/types.js';
 import type { DuelEnLigne } from '../useDuelEnLigne.js';
+
+const POLL_DEFIS_LOBBY_MS = 15_000; // rafraîchissement des défis reçus au lobby
 
 interface LobbyDuelProps {
   duel: DuelEnLigne;
@@ -21,7 +25,24 @@ export default function LobbyDuel({ duel, themes, onHome }: LobbyDuelProps): Rea
   const [niveau, setNiveau] = useState<LevelId | ''>('');
   // Lien d'invitation : ?duel=<code> pré-remplit le champ.
   const [code, setCode] = useState(() => readUrlParam('duel') || '');
+  const [defisRecus, setDefisRecus] = useState<Defi[]>([]);
+  const [erreurDefi, setErreurDefi] = useState<string | null>(null);
   const listeThemes = (themes || []).filter((t) => t.questions.length > 0);
+
+  // Défis reçus : chargement + rafraîchissement périodique tant que le lobby est affiché.
+  const chargerDefis = useCallback(async () => {
+    try {
+      const r = await apiDefis();
+      setDefisRecus(r.recus);
+    } catch {
+      /* silencieux : la section défis n'est pas critique au lobby */
+    }
+  }, []);
+  useEffect(() => {
+    void chargerDefis();
+    const id = window.setInterval(() => void chargerDefis(), POLL_DEFIS_LOBBY_MS);
+    return () => window.clearInterval(id);
+  }, [chargerDefis]);
 
   // Arrivée via un lien d'invitation : on rejoint directement, puis on nettoie l'URL.
   useEffect(() => {
@@ -42,6 +63,32 @@ export default function LobbyDuel({ duel, themes, onHome }: LobbyDuelProps): Rea
       niveau: niveau === '' ? null : niveau,
       modeQuestions,
     });
+  }
+
+  async function accepterDefi(defi: Defi): Promise<void> {
+    try {
+      const r = await apiAccepterDefi(defi.id);
+      if (r.roomId) duel.rejoindreDuel(r.roomId);
+    } catch (e) {
+      setErreurDefi(e instanceof Error ? e.message : 'Défi impossible à accepter.');
+    }
+  }
+
+  async function refuserDefi(defi: Defi): Promise<void> {
+    try {
+      await apiRefuserDefi(defi.id);
+      setDefisRecus((precedents) => precedents.filter((d) => d.id !== defi.id));
+    } catch (e) {
+      setErreurDefi(e instanceof Error ? e.message : 'Défi impossible à refuser.');
+    }
+  }
+
+  function descriptionDefi(defi: Defi): string {
+    if (defi.modeQuestions === 'aleatoire' || !defi.themeId) {
+      return 'Questions aléatoires (tous thèmes)';
+    }
+    const theme = (themes || []).find((t) => t.id === defi.themeId);
+    return `Thème ${theme ? theme.nom : defi.themeId}${defi.niveau ? ` — niveau ${defi.niveau}` : ''}`;
   }
 
   return (
@@ -131,9 +178,40 @@ export default function LobbyDuel({ duel, themes, onHome }: LobbyDuelProps): Rea
         </button>
       </section>
 
+      {defisRecus.length > 0 && (
+        <section className="duel-carte" aria-label="Défis reçus">
+          <h2>
+            <Icon nom="swords" taille={20} /> Défis reçus
+          </h2>
+          <ul className="amis-liste">
+            {defisRecus.map((d) => (
+              <li key={d.id} className="amis-ligne">
+                <div className="amis-ligne-textes">
+                  <strong>{d.autreAffiche}</strong> te défie
+                  <span className="duel-note">{descriptionDefi(d)}</span>
+                </div>
+                <div className="amis-ligne-actions">
+                  <button className="btn-principal" onClick={() => void accepterDefi(d)}>
+                    <Icon nom="check" taille={16} /> Accepter
+                  </button>
+                  <button className="btn-secondaire" onClick={() => void refuserDefi(d)}>
+                    <Icon nom="x" taille={16} /> Refuser
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {duel.etat.messageErreur && (
         <p className="duel-erreur" role="alert">
           {duel.etat.messageErreur}
+        </p>
+      )}
+      {erreurDefi && (
+        <p className="duel-erreur" role="alert">
+          {erreurDefi}
         </p>
       )}
     </div>

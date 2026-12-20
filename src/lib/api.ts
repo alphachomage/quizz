@@ -359,3 +359,130 @@ export function apiDuelSocket(roomId: string): WebSocket {
     `${wsOrigin}/api/duel/${encodeURIComponent(roomId)}?token=${encodeURIComponent(token)}`
   );
 }
+
+// --- Amis & défis entre amis (V2 phase 3, routes api/amis.ts + api/defis.ts) ---
+// Les pseudos échangés sont NORMALISÉS côté serveur ; pseudoAffiche = pseudo de
+// comptes.pseudo pour l'affichage. Les défis créent une room KV dès l'envoi :
+// l'ami accepte puis rejoint la room (même flux que le lien ?duel=<code>).
+
+/** Fiche publique d'un joueur (liste d'amis, recherche, demandes). */
+export interface FicheAmi {
+  pseudo: string;
+  pseudoAffiche: string;
+  elo: number;
+}
+
+export interface Ami extends FicheAmi {
+  id: string;
+  depuis: string;
+}
+
+export interface DemandeAmi extends FicheAmi {
+  id: string;
+  creeLe: string;
+}
+
+export interface MoiAmis {
+  pseudo: string;
+  pseudoAffiche: string;
+  elo: number;
+  codeAmi: string;
+}
+
+export interface AmisResponse {
+  ok: boolean;
+  moi: MoiAmis;
+  amis: Ami[];
+  demandesRecues: DemandeAmi[];
+  demandesEnvoyes: DemandeAmi[];
+}
+
+export interface RechercheAmiResponse {
+  ok: boolean;
+  trouve: boolean;
+  pseudo?: string;
+  pseudoNormalise?: string;
+  elo?: number;
+  relation?: 'aucune' | 'amis' | 'demande_envoyee' | 'demande_recue';
+}
+
+export interface DemandeAmiResponse {
+  ok: boolean;
+  /** true = demande réciproque acceptée automatiquement. */
+  accepte?: boolean;
+  ami?: FicheAmi;
+}
+
+/** Défi entre amis (table defis) : roomId = room KV créée à l'envoi. */
+export interface Defi {
+  id: string;
+  roomId: string;
+  statut: 'en_attente' | 'accepte' | 'refuse' | 'annule' | 'expire';
+  de: string;
+  deAffiche: string;
+  vers: string;
+  versAffiche: string;
+  /** Pseudo d'affichage de l'autre participant (vu par le lecteur). */
+  autreAffiche: string;
+  themeId: string | null;
+  niveau: string | null;
+  modeQuestions: string;
+  creeLe: string;
+  expireLe: string | null;
+}
+
+export interface DefisResponse {
+  ok: boolean;
+  recus: Defi[];
+  envoyes: Defi[];
+}
+
+export interface DefiResponse {
+  ok: boolean;
+  defi: Defi;
+}
+
+export interface CreerDefiResponse {
+  ok: boolean;
+  id: string;
+  roomId: string;
+}
+
+export interface ActionDefiResponse {
+  ok: boolean;
+  statut?: string;
+  roomId?: string;
+}
+
+export const apiAmis = (): Promise<AmisResponse> => appel('/amis');
+export const apiRechercheAmi = (pseudo: string): Promise<RechercheAmiResponse> =>
+  appel(`/amis/recherche?pseudo=${encodeURIComponent(pseudo)}`);
+export const apiDemandeAmi = (cible: {
+  pseudo?: string;
+  codeAmi?: string;
+}): Promise<DemandeAmiResponse> =>
+  appel('/amis/demande', { method: 'POST', body: JSON.stringify(cible) });
+export const apiReponseAmi = (
+  id: string,
+  action: 'accepte' | 'refuse'
+): Promise<OkResponse> =>
+  appel('/amis/reponse', { method: 'POST', body: JSON.stringify({ id, action }) });
+export const apiRetirerAmi = (pseudo: string): Promise<OkResponse> =>
+  appel('/amis/retirer', { method: 'POST', body: JSON.stringify({ pseudo }) });
+
+export const apiDefis = (): Promise<DefisResponse> => appel('/defis');
+export const apiCreerDefi = (payload: {
+  ami: string;
+  themeId?: string | null;
+  niveau?: string | null;
+  modeQuestions?: 'theme' | 'aleatoire';
+}): Promise<CreerDefiResponse> =>
+  appel('/defis', { method: 'POST', body: JSON.stringify(payload) });
+export const apiDefi = (id: string): Promise<DefiResponse> =>
+  appel(`/defis/${encodeURIComponent(id)}`);
+export const apiAccepterDefi = (id: string): Promise<ActionDefiResponse> =>
+  appel(`/defis/${encodeURIComponent(id)}/accepter`, { method: 'POST', body: '{}' });
+export const apiRefuserDefi = (id: string): Promise<ActionDefiResponse> =>
+  appel(`/defis/${encodeURIComponent(id)}/refuser`, { method: 'POST', body: '{}' });
+export const apiAnnulerDefi = (id: string): Promise<ActionDefiResponse> =>
+  appel(`/defis/${encodeURIComponent(id)}/annuler`, { method: 'POST', body: '{}' });

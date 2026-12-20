@@ -11,6 +11,7 @@ import type { Prefs, Theme } from '@lib/types.js';
 import { prefersReducedMotion } from '@lib/nav.js';
 import { useHome } from './useHome.js';
 import type { StartConfig } from './useHome.js';
+import { useBadgeAmis } from '@shared/hooks/useBadgeAmis.js';
 import UserBar from './components/UserBar.jsx';
 import ModeTabs from './components/ModeTabs.jsx';
 import BadgeBanner from './components/BadgeBanner.jsx';
@@ -35,6 +36,7 @@ export interface HomeProps {
   onLeaderboard: () => void;
   onStats: () => void;
   onBadges: () => void;
+  onAmis: () => void;
   onDuelEnLigne: () => void;
   onChangePrefs: (prefs: Prefs) => void;
   onTutorial: () => void;
@@ -52,6 +54,7 @@ export default function Home({
   onLeaderboard,
   onStats,
   onBadges,
+  onAmis,
   onDuelEnLigne,
   onChangePrefs,
   onTutorial,
@@ -61,6 +64,8 @@ export default function Home({
     pseudo,
     onStart,
   });
+  // Badge « Amis » : demandes d'ami + défis reçus en attente (0 pour les invités).
+  const badgeAmis = useBadgeAmis(!isGuest);
   return (
     <div className="accueil">
       <UserBar
@@ -93,6 +98,12 @@ export default function Home({
         {!isGuest && (
           <button className="btn-secondaire" onClick={onLeaderboard}>
             <Icon nom="podium" taille={16} /> Classement
+          </button>
+        )}
+        {!isGuest && (
+          <button className="btn-secondaire amis-bouton-badge" onClick={onAmis}>
+            <Icon nom="user" taille={16} /> Amis
+            {badgeAmis > 0 && <span className="badge-notif">{badgeAmis}</span>}
           </button>
         )}
         <button className="btn-secondaire" onClick={onPropose}>

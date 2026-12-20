@@ -6,6 +6,29 @@
 import { json, jsonError, readBody } from './http.js';
 import { exigerSession, sessionValideParToken } from './session.js';
 import { lireConfigDuel } from '../durable-objects/duel-types.js';
+import type { ConfigDuel } from '../durable-objects/duel-types.js';
+
+/** Crée une room KV éphémère avec sa config validée. TTL par défaut 1 h ;
+ *  les défis entre amis passent un TTL de 25 h (le défi expire après 24 h). */
+export async function creerRoomKV(
+  env: Env,
+  createur: string,
+  config: ConfigDuel,
+  ttlS = 3600
+): Promise<string> {
+  const id = crypto.randomUUID().slice(0, 8);
+  await env.ROOMS.put(
+    `room:${id}`,
+    JSON.stringify({
+      id,
+      createur,
+      config,
+      createdAt: new Date().toISOString(),
+    }),
+    { expirationTtl: ttlS }
+  );
+  return id;
+}
 
 // --- Rooms de duel éphémères (KV) — session requise ---
 export async function routeRoom(
@@ -21,19 +44,7 @@ export async function routeRoom(
     // Config du duel validée côté serveur (jamais de confiance au body brut).
     const config = lireConfigDuel(await readBody(request));
     if (typeof config === 'string') return jsonError(config, 400);
-    const id = crypto.randomUUID().slice(0, 8);
-    await env.ROOMS.put(
-      `room:${id}`,
-      JSON.stringify({
-        id,
-        createur: s.pseudo, // compte du token
-        config,
-        createdAt: new Date().toISOString(),
-      }),
-      {
-        expirationTtl: 3600,
-      }
-    );
+    const id = await creerRoomKV(env, s.pseudo, config);
     return json({
       ok: true,
       id,

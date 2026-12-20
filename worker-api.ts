@@ -6,7 +6,8 @@
 // répondent dès que les bindings sont présents ; une route renvoie 503 « binding
 // manquant » si D1/KV/DO n'est pas configuré (voir chaque handler).
 // Tables D1 (migrations/) : sync_client (miroir des clés localStorage), comptes,
-// parties, records, xp, soumissions. KV ROOMS + DO DUEL_ROOMS = duel en ligne (préparé).
+// parties, records, xp, soumissions, duels, amis, defis (migration 0005).
+// KV ROOMS + DO DUEL_ROOMS = duel en ligne (V2).
 // Types du runtime (Env, D1Database, KVNamespace...) : durable-objects/workers-env.d.ts.
 import { json, jsonError, corsAutorise, entetesCors } from './api/http.js';
 import { routeKv } from './api/kv.js';
@@ -17,6 +18,8 @@ import { routeRecords, routeXp } from './api/progression.js';
 import { routeSoumissions, routeQuestionsCommunautaires, routeSoumissionEtat } from './api/soumissions.js';
 import { routeAdminCheck } from './api/admin.js';
 import { routeRoom, routeDuel } from './api/room.js';
+import { routeAmis } from './api/amis.js';
+import { routeDefis } from './api/defis.js';
 import { routeStats, internalCounters } from './api/stats.js';
 
 // Ré-export public : worker.ts et les tests importent depuis worker-api.
@@ -97,5 +100,20 @@ export async function apiRouter(request: Request, env: Env, url: URL): Promise<R
   }
   // WebSocket du duel : session via ?token= vérifiée dans routeDuel (api/room.ts).
   if (p.startsWith('/api/duel/')) return routeDuel(request, env, url);
+  // Amis (V2 phase 3) : /api/amis, /api/amis/moi, /recherche, /demande, /reponse, /retirer.
+  if (p === '/api/amis' || p.startsWith('/api/amis/')) {
+    const segment = p.slice('/api/amis'.length).replace(/^\//, '');
+    return routeAmis(request, env, url, segment ? decodeURIComponent(segment) : null);
+  }
+  // Défis entre amis (V2 phase 3) : /api/defis, /api/defis/<id>, /api/defis/<id>/<action>.
+  if (p === '/api/defis' || p.startsWith('/api/defis/')) {
+    const reste = p.slice('/api/defis'.length).replace(/^\//, '');
+    return routeDefis(
+      request,
+      env,
+      url,
+      reste ? reste.split('/').map(decodeURIComponent) : []
+    );
+  }
   return jsonError('Route API inconnue.', 404);
 }

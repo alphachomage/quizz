@@ -99,6 +99,11 @@ body.theme-clair .rate strong {
   color: var(--succes-fond);
 }
 
+/* Message de succès de l'écran Amis : vert clair illisible sur fond blanc */
+body.theme-clair .amis-succes {
+  color: var(--succes-fond);
+}
+
 body.theme-clair .btn-signaler:hover {
   color: var(--erreur-fond);
 }

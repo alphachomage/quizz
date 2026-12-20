@@ -135,3 +135,12 @@ export function tempsRestantMs(
   const ecoule = maintenantClient + offsetMs - debutLe;
   return Math.max(0, dureeS * 1000 - ecoule);
 }
+
+/** Contexte d'entrée dans l'écran duel (navigation app/useNavigation.ts) : rejoint
+ *  automatiquement la room à l'ouverture (défi entre amis accepté ou envoyé).
+ *  Placé ici (lib/) car les features ne peuvent pas importer app/ (règle R4). */
+export interface ContexteDuel {
+  roomId: string;
+  /** Défi à l'origine de la reunion : le salon d'attente surveille sa réponse. */
+  defiId: string | null;
+}

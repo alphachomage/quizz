@@ -42,7 +42,7 @@ CREATE INDEX IF NOT EXISTS idx_duels_joueur_b ON duels(joueur_b);
 CREATE INDEX IF NOT EXISTS idx_duels_statut ON duels(statut);
 
 -- Système d'amis : une ligne par demande (A -> B). L'amitié acceptée se lit dans
--- les DEUX sens (A->B ou B->A avec statut 'accepte'). Routes : phase 3.
+-- les DEUX sens (A->B ou B->A avec statut 'accepte'). Routes : api/amis.ts (phase 3).
 CREATE TABLE IF NOT EXISTS amis (
   id TEXT PRIMARY KEY,
   demandeur TEXT NOT NULL,           -- pseudo normalisé
@@ -56,7 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_amis_destinataire ON amis(destinataire, statut);
 
 -- Défis entre amis (invitation à un duel avec notification dans l'app).
 -- La room est créée à l'envoi du défi ; l'ami accepte puis la rejoint par son id.
--- Routes : phase 3.
+-- Routes : api/defis.ts (phase 3).
 CREATE TABLE IF NOT EXISTS defis (
   id TEXT PRIMARY KEY,
   de TEXT NOT NULL,                  -- pseudo normalisé du créateur

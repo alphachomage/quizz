@@ -1,10 +1,14 @@
 // DuelOnline.tsx — écran « Duel en ligne » : coquille qui aiguille selon la phase
 // (lobby, attente, partie, résultat) et applique les gates (compte requis, mode
 // stockage serveur). Toute la logique vit dans useDuelEnLigne.ts + duelReducer.ts.
+// L'entrée par défi entre amis (prop contexteDuel) rejoint automatiquement la
+// room et transmet defiId au salon d'attente (surveillance de la réponse).
+import { useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 import Icon from '@shared/ui/Icon.jsx';
 import { STORAGE_MODE } from '@lib/storage.js';
 import type { Theme } from '@lib/types.js';
+import type { ContexteDuel } from '@lib/duelProtocol.js';
 import { useDuelEnLigne } from './useDuelEnLigne.js';
 import LobbyDuel from './components/LobbyDuel.jsx';
 import SalleAttente from './components/SalleAttente.jsx';
@@ -15,6 +19,8 @@ export interface DuelOnlineProps {
   pseudo: string;
   isGuest: boolean;
   themes: Theme[] | null;
+  /** Entrée par défi : rejoint la room automatiquement au montage. */
+  contexteDuel?: ContexteDuel | null;
   onHome: () => void;
 }
 
@@ -41,8 +47,24 @@ function PanelCentre({ icone, titre, texte, labelBouton, onBouton }: PanelCentre
   );
 }
 
-export default function DuelOnline({ pseudo, isGuest, themes, onHome }: DuelOnlineProps): ReactElement {
+export default function DuelOnline({
+  pseudo,
+  isGuest,
+  themes,
+  contexteDuel,
+  onHome,
+}: DuelOnlineProps): ReactElement {
   const duel = useDuelEnLigne();
+  // Entrée par défi (écran Amis) : rejoint la room une seule fois au montage.
+  // Derrière les gates (invité / hors-ligne) : pas de tentative de reunion.
+  const reunionFaiteRef = useRef(false);
+  useEffect(() => {
+    if (isGuest || STORAGE_MODE !== 'd1') return;
+    if (contexteDuel?.roomId && !reunionFaiteRef.current) {
+      reunionFaiteRef.current = true;
+      duel.rejoindreDuel(contexteDuel.roomId);
+    }
+  }, [contexteDuel, duel, isGuest]);
   // Gate 1 : les invités n'ont ni compte serveur ni persistance -> pas de duel en ligne.
   if (isGuest) {
     return (
@@ -80,7 +102,7 @@ export default function DuelOnline({ pseudo, isGuest, themes, onHome }: DuelOnli
         />
       );
     case 'attente':
-      return <SalleAttente duel={duel} />;
+      return <SalleAttente duel={duel} defiId={contexteDuel?.defiId ?? null} />;
     case 'initialisation':
       return (
         <PanelCentre

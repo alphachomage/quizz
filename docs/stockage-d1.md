@@ -16,8 +16,8 @@ aucun composant ne touche au stockage directement.
 | `xp` | XP serveur par compte × thème | `pseudo_theme TEXT PRIMARY KEY` | Oui : `xp.ts` → `/api/xp` |
 | `soumissions` | Questions proposées par les joueurs (modération admin cross-device) | relationnelle + index `etat`, `theme_id` | Oui : `submissions.ts` → `/api/soumissions` |
 | `duels` | Historique des duels en ligne (V2) : scores, vainqueur, détail JSON question par question, deltas ELO | relationnelle + index `joueur_a`, `joueur_b`, `statut` | Non : écrit par le Durable Object ; routes de lecture en phase 4 |
-| `amis` | Demandes d'amis et amitiés acceptées (V2 phase 3) | relationnelle + index UNIQUE `(demandeur, destinataire)`, index `(destinataire, statut)` | Non : phase 3 |
-| `defis` | Défis entre amis avec notification dans l'app (V2 phase 3) | relationnelle + index `(vers, statut)` | Non : phase 3 |
+| `amis` | Demandes d'amis et amitiés acceptées (V2 phase 3) | relationnelle + index UNIQUE `(demandeur, destinataire)`, index `(destinataire, statut)` | Oui : écran Amis → `/api/amis/*` |
+| `defis` | Défis entre amis avec notification dans l'app (V2 phase 3) | relationnelle + index `(vers, statut)` | Oui : écran Amis + lobby duel → `/api/defis/*` |
 
 La table `sync_client` s'appelait `kv` (nom opaque) : renommée par la migration
 `0002_sync_client.sql`. Ce n'est **pas** une base métier : c'est le sync brut du client.
@@ -104,6 +104,8 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   (réponses avec `token`), `apiAddGame/apiGames`, `apiRecord/apiSaveRecord`,
   `apiXp/apiSaveXp`, `apiSubmissions/apiAddSubmission`, `apiAdminCheck`,
   `apiCreateRoom/apiJoinRoom/apiRoom`, `apiDuelSocket` (token en `?token=`),
+  `apiAmis/apiRechercheAmi/apiDemandeAmi/apiReponseAmi/apiRetirerAmi`,
+  `apiDefis/apiCreerDefi/apiDefi/apiAccepterDefi/apiRefuserDefi/apiAnnulerDefi`,
   `apiHealth/apiStats`. Le token est persisté par `storage.ts` en clé locale
   `voltquiz_token_local` (hors `STORAGE_KEYS`, jamais synchronisé) ;
   `accounts.ts` l'écrit à l'inscription/connexion et le supprime à la déconnexion.
@@ -136,13 +138,18 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   `/api/admin/check` (admin requis, pseudo = token), `/api/room*` (KV, session,
   config de duel validée par `lireConfigDuel`),
   `/api/duel/:room?token=` (WebSocket -> DO arbitre, token vérifié avant l'upgrade),
+  `/api/amis*` (liste, `moi`, `recherche`, `demande`, `reponse`, `retirer` —
+  `api/amis.ts`, pseudos normalisés, destinataire seul pour répondre),
+  `/api/defis*` (création entre amis acceptés — room KV créée à l'envoi, type
+  `amical` forcé ; lecture participants seuls ; `accepter|refuser|annuler`,
+  expiration paresseuse 24 h — `api/defis.ts`),
   `/api/ping|health` (ouverts), `/api/stats` (session), `/api/csp-report` (ouvert).
   Toutes : validation, `Cache-Control: no-store`, rate limit 30/min/IP + 5/min sur
   `/api/auth/*` (dans `worker.ts`). Plafond de body : 64 Ko en général,
   **1 Mo pour `/api/kv/*`** (l'historique `voltquiz_parties` — 500 parties avec
   détail — dépasse 64 Ko).
 - `durable-objects/DuelRoom.ts` + `duel-engine.ts` + `duel-types.ts` : **duel en
-  ligne (V2 — serveur et UI livrés, phases 1-2 ; amis/défis phase 3, historique et
+  ligne (V2 — serveur, UI et amis/défis livrés, phases 1-3 ; historique et
   classements phase 4, matchmaking phase 5)**. Répartition
   des rôles : **KV ROOMS** = config de la room + découverte (créée par
   `POST /api/room` avec config validée, TTL 1 h) ; **Durable Object** = état live

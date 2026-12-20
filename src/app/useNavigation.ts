@@ -5,6 +5,7 @@
 // du chunk suivant, puis le nouvel écran remplace d'un coup (pas de flash).
 import { useCallback, useState, startTransition } from 'react';
 import type { GameMode, GameResult, LevelId, Theme } from '@lib/types.js';
+import type { ContexteDuel } from '@lib/duelProtocol.js';
 import type { persistResult } from '@features/results/persist.js';
 
 /** Écrans gérés par le routing interne. */
@@ -16,6 +17,7 @@ export type ScreenId =
   | 'classement'
   | 'stats'
   | 'badges'
+  | 'amis'
   | 'duel-en-ligne';
 
 /** Config de lancement d'une partie envoyée par l'accueil (useHome) : proche de
@@ -41,7 +43,11 @@ export interface Navigation {
   screen: ScreenId;
   config: NavConfig | null;
   result: NavResult | null;
+  /** Contexte de duel à rejoindre automatiquement (null = lobby classique). */
+  duelContexte: ContexteDuel | null;
   navigateTo: (ecran: ScreenId) => void;
+  /** Ouvre l'écran duel en rejoignant directement une room (défi entre amis). */
+  navigateToDuel: (contexte: ContexteDuel) => void;
   start: (cfg: NavConfig) => void;
   finish: (res: NavResult) => void;
 }
@@ -50,8 +56,24 @@ export function useNavigation(): Navigation {
   const [screen, setView] = useState<ScreenId>('accueil');
   const [config, setConfig] = useState<NavConfig | null>(null); // config de la partie en cours
   const [result, setResult] = useState<NavResult | null>(null); // récapitulatif de la dernière partie
+  const [duelContexte, setDuelContexte] = useState<ContexteDuel | null>(null);
 
-  const navigateTo = useCallback((e: ScreenId) => startTransition(() => setView(e)), []);
+  const navigateTo = useCallback(
+    (e: ScreenId) =>
+      startTransition(() => {
+        setDuelContexte(null); // navigation classique : pas de reunion automatique
+        setView(e);
+      }),
+    []
+  );
+  const navigateToDuel = useCallback(
+    (contexte: ContexteDuel) =>
+      startTransition(() => {
+        setDuelContexte(contexte);
+        setView('duel-en-ligne');
+      }),
+    []
+  );
   const start = useCallback((cfg: NavConfig) => {
     startTransition(() => {
       setConfig(cfg);
@@ -68,7 +90,9 @@ export function useNavigation(): Navigation {
     screen,
     config,
     result,
+    duelContexte,
     navigateTo,
+    navigateToDuel,
     start,
     finish,
   };

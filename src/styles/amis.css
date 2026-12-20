@@ -1,0 +1,113 @@
+/* VQuizz — écran Amis (feature amis, V2 phase 3) : listes d'amis, demandes,
+   défis, ajout par pseudo/code, badge de notification de l'accueil.
+   Tokens uniquement (var(--…)), AUCUN dégradé, classes en français.
+   Importé dans styles.css juste avant contraste.css. Les textes des cartes
+   héritent des variables redéfinies par contraste.css (.duel-carte). */
+
+.amis-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+
+.amis-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  flex-wrap: wrap;
+}
+
+.amis-ligne-colonne {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.amis-ligne-textes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.amis-ligne-actions {
+  display: flex;
+  gap: var(--esp-8);
+  flex-wrap: wrap;
+}
+
+/* Formulaire de défi déplié sous une ligne d'ami */
+.amis-defi-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--bordure);
+}
+
+/* Résultat de la recherche par pseudo */
+.amis-recherche-resultat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  padding: var(--esp-8);
+  border: 1px solid var(--bordure);
+  border-radius: var(--radius-carte);
+  background: var(--carte-2);
+}
+
+.amis-recherche-resultat p {
+  margin: 0;
+}
+
+/* Bloc « ton code ami » */
+.amis-mon-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-8);
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--bordure);
+}
+
+.amis-mon-code p {
+  margin: 0;
+}
+
+/* Message de succès d'une action (sur le fond de page, pas sur une carte) */
+.amis-succes {
+  margin: 0;
+  padding: var(--esp-8) var(--esp-12);
+  border-radius: var(--radius-pilule);
+  background: var(--succes-15);
+  color: var(--succes);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Badge de notification sur le bouton « Amis » de l'accueil */
+.amis-bouton-badge {
+  position: relative;
+}
+
+.badge-notif {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--esp-4);
+  border-radius: var(--radius-pilule);
+  background: var(--erreur-fort);
+  color: var(--blanc);
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

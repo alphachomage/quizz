@@ -76,6 +76,7 @@ export default function Screens({
             onLeaderboard={() => nav.navigateTo('classement')}
             onStats={() => nav.navigateTo('stats')}
             onBadges={() => nav.navigateTo('badges')}
+            onAmis={() => nav.navigateTo('amis')}
             onDuelEnLigne={() => nav.navigateTo('duel-en-ligne')}
             onChangePrefs={changerPrefs}
             onTutorial={() => setTutoOuvert(true)}
@@ -86,7 +87,16 @@ export default function Screens({
             pseudo={session.pseudo}
             isGuest={isGuest}
             themes={themes}
+            contexteDuel={nav.duelContexte}
             onHome={() => nav.navigateTo('accueil')}
+          />
+        )}
+        {nav.screen === 'amis' && (
+          <ROUTES.amis
+            isGuest={isGuest}
+            themes={themes}
+            onHome={() => nav.navigateTo('accueil')}
+            onDuel={(contexte) => nav.navigateToDuel(contexte)}
           />
         )}
         {nav.screen === 'classement' && (
