@@ -5,7 +5,11 @@
 | dev local | `npm run dev` | http://localhost:5173 (Vite génère manifeste + corpus.json au démarrage), D1 locale sqlite | locale (workerd) |
 | preview local | `npm run preview` | http://localhost:4173 (build prod servie, sans worker) | aucune (retombe sur le cache local) |
 | preview Cloudflare | `npm run deploy:preview` | https://voltquiz-preview.joris-leo81.workers.dev (`ENVIRONMENT=preview`) | `voltquiz-preview`, isolée de la prod |
-| prod | `npm run deploy` (ou auto par Cloudflare) | https://voltquiz.joris-leo81.workers.dev (`ENVIRONMENT=production`) | `voltquiz`, distante (prod) |
+| prod | `npm run deploy` (ou auto par Cloudflare) | https://vquizz.com (`ENVIRONMENT=production`) | `voltquiz`, distante (prod) |
+
+L'URL publique canonique est **https://vquizz.com**. L'adresse
+`https://voltquiz.joris-leo81.workers.dev` reste un alias technique du même Worker : ne pas la
+supprimer sans migrer les liens, les caches et les origines autorisées.
 
 Ne jamais déployer la prod depuis une branche non reviewée.
 
@@ -80,7 +84,7 @@ production. Aucun secret Cloudflare n'est stocké dans GitHub.
 - Déploiement manuel de secours : `npm run deploy` / `npm run deploy:preview`, avec
   `npx wrangler login` (navigateur, une fois) ou la variable d'environnement
   `CLOUDFLARE_API_TOKEN` posée sur le poste local. **Ne jamais mettre ce token dans le dépôt.**
-- La prod doit répondre : `curl -s https://voltquiz.joris-leo81.workers.dev/api/ping`.
+- La prod doit répondre : `curl -s https://vquizz.com/api/ping`.
 - La preview doit répondre : `curl -s https://voltquiz-preview.joris-leo81.workers.dev/api/ping`.
 
 ## Variables (`wrangler.toml`)

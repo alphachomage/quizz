@@ -5,6 +5,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Publié
 
+### Ajouté (domaine personnalisé)
+- **Domaine public `https://vquizz.com`** : le Worker répond en HTTPS sur ce domaine et
+  `/api/health` y expose la génération de reset. `ALLOWED_ORIGINS` accepte désormais ce
+  domaine ainsi que l'ancien `workers.dev`, conservé comme alias technique. La documentation
+  utilise le nouveau domaine comme adresse canonique.
+
 ### Ajouté (vérification e-mail et reset global)
 - **Inscription avec e-mail vérifié obligatoire** : code aléatoire à 6 chiffres envoyé
   via Resend, hash PBKDF2 salé, expiration 15 min, 5 tentatives et renvoi. Aucune session

@@ -51,7 +51,7 @@
       - [ ] grep de salissures : `worker.js`, `storage.js`, `ci.yml`, `test:legacy`, `?stockage=d1`
             (emojis, chemins cités, scripts npm et termes périmés sont vérifiés automatiquement par `npm run lint`)
 - [ ] pas de nouvelle librairie sans **justification écrite** (pour + contre)
-- [ ] la prod répond après merge : `curl -s https://voltquiz.joris-leo81.workers.dev/api/ping`
+- [ ] la prod répond après merge : `curl -s https://vquizz.com/api/ping`
 
 ## Décisions techniques
 

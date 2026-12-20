@@ -2,8 +2,9 @@
 
 > Le projet s'appelle **VQuizz** (anciennement VoltQuiz, renommé le 2026-11-23 ; le dossier
 > local s'appelle encore `QUIZZWALLAH`). Les **identifiants techniques restent `voltquiz`**
-> (clés localStorage `voltquiz_*`, base D1, nom du Worker, URL de déploiement) : les changer
-> casserait les données existantes. Ce fichier est un **routeur** : lis-le toujours,
+> (clés localStorage `voltquiz_*`, base D1, nom du Worker) : les changer casserait les données
+> existantes. L'URL publique canonique est **https://vquizz.com** ; l'adresse `workers.dev`
+> reste un alias technique. Ce fichier est un **routeur** : lis-le toujours,
 > puis lis UNIQUEMENT les 1-3 fichiers de `docs/` utiles à ta tâche (voir `docs/INDEX.md`).
 > Tu es peut-être piloté par quelqu'un qui n'est pas développeur : tu prends toi-même
 > les choix techniques, en expliquant le pour et le contre (voir `docs/methodologie.md`,
@@ -12,7 +13,7 @@
 ## C'est quoi ?
 
 Quiz web rapide façon QuizUp, en **React 18 + Vite 6 + PWA (vite-plugin-pwa)**, déployé
-sur Cloudflare Workers (`https://voltquiz.joris-leo81.workers.dev`). 4 modes : Solo
+sur Cloudflare Workers (`https://vquizz.com`). 4 modes : Solo
 (3 niveaux), Duel 1v1 local, Rogue Quizz (3 vies, reliques), Quizz du jour (tirage seedé + série de jours).
 Comptage réel des questions : `npm run count:questions`. Persistance : cache localStorage + base serveur **Cloudflare D1 par défaut**
 (mode `d1` par défaut avec e-mail vérifié ; `?stockage=local` = hors-ligne, invité seul — voir `docs/stockage-d1.md`).

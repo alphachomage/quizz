@@ -2,7 +2,7 @@
 // aucun composant ne lit/écrit l'URL ou ne recharge la page directement).
 // La variante "flags d'URL" de ces fonctions vit dans app/urlFlags.js.
 
-// Origine absolue du site (ex. https://voltquiz.joris-leo81.workers.dev).
+// Origine absolue du site (ex. https://vquizz.com).
 export function currentOrigin(): string {
   return window.location.origin;
 }

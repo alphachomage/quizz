@@ -5,7 +5,7 @@
 # Au build, le plugin génère tout seul la config de déploiement avec les assets
 # compilés dans dist/client et le Worker dans dist/voltquiz.
 
-name = "voltquiz"                  # -> https://voltquiz.joris-leo81.workers.dev
+name = "voltquiz"                  # Worker technique ; URL publique : https://vquizz.com
 main = "worker.ts"                 # point d'entrée du Worker (esbuild compile le TS nativement)
 compatibility_date = "2025-11-19"  # date de compatibilité de l'API Workers
 
@@ -88,7 +88,7 @@ APP_VERSION = "0.1.0"
 # Les rapports restent reçus sur /api/csp-report (report-uri) pour surveiller.
 # En preview (env.preview ci-dessus) : Report-Only pour observer avant prod.
 CSP_REPORT_ONLY = "false"
-ALLOWED_ORIGINS = "https://voltquiz.joris-leo81.workers.dev"
+ALLOWED_ORIGINS = "https://vquizz.com,https://voltquiz.joris-leo81.workers.dev"
 # Accès admin : PAS de var d'env — flag admin=1 sur le compte en table D1
 # (colonne comptes.admin, migration 0003), vérifié via /api/admin/check.
 # Promouvoir un compte : npx wrangler d1 execute voltquiz --remote --config wrangler.toml --command \
