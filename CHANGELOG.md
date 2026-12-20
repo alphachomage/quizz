@@ -3,7 +3,7 @@
 Toutes les évolutions notables du projet sont documentées ici, de la plus récente à la plus ancienne.
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage sémantique.
 
-## Non publié
+## Publié
 
 ### Ajouté (vérification e-mail et reset global)
 - **Inscription avec e-mail vérifié obligatoire** : code aléatoire à 6 chiffres envoyé
@@ -13,18 +13,22 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
   `migrations/0006_email_verification.sql`).
 - **Écran de vérification** (`src/features/account/EmailVerification.tsx`) et fin de la
   création/connexion de comptes en mode `?stockage=local` : seul l'invité y reste disponible.
-- **Reset global explicitement autorisé** : `scripts/reset-user-data.mjs` impose un export
-  D1, des confirmations et l'absence de rooms KV/état live, puis écrit `reset_generation`.
-  Le client purge ses clés `voltquiz_*` avant le preload (`src/lib/storage.ts`). La
-  suppression de production n'est pas exécutée par cette entrée de changelog.
+- **Mise en production vérifiée** : migration `0006` appliquée, déploiement automatique
+  depuis `main` contrôlé par `/api/health` et secrets Resend de production présents.
+- **Reset global exécuté en production** : `scripts/reset-user-data.mjs` a créé un export
+  préalable, puis vidé les 11 tables utilisateur après confirmations. La génération
+  `reset-b611b966-2ef9-478f-8241-99e88eb9062d` est exposée par `/api/health` et le client
+  purge ses clés `voltquiz_*` avant le preload (`src/lib/storage.ts`).
 - Tests dédiés au parcours code/session, à Resend absent, à l'expiration, aux tentatives,
   à l'écran React et à la purge/idempotence du cache.
 - **Preview Cloudflare isolée** : D1 `voltquiz-preview` (Europe occidentale) et KV
   `ROOMS_PREVIEW` créés puis migrés jusqu'à `0006`. `[env.preview]` déclare ses variables,
   bindings et Durable Objects sans réutiliser ceux de production. `npm run deploy:preview`
   sélectionne l'environnement pendant le build Vite et refuse tout ID de production
-  (`scripts/deploy-preview.mjs`, `scripts/lib/preview-deploy.mjs`) ; dry-run validé, sans
-  publication de production ni reset distant exécuté.
+  (`scripts/deploy-preview.mjs`, `scripts/lib/preview-deploy.mjs`) ; preview déployée et
+  contrôlée avec des ressources distinctes de la production.
+
+## Non publié
 
 ### Ajouté (duel en ligne, phase 5/5 : matchmaking classé)
 - **Matchmaking contre un inconnu** : Durable Object singleton `Matchmaking`
