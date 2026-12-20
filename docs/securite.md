@@ -107,6 +107,14 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
   (403 pour un tiers) ; le face à face V/D contre un pseudo exige une amitié
   **acceptée** (403 sinon) ; les résumés de « mes duels » ne contiennent pas le
   détail JSON (allégement de la réponse).
+- **Matchmaking (V2 phase 5, `api/matchmaking.ts` + DO `Matchmaking`)** : token
+  vérifié AVANT l'upgrade 101 (comme le duel) ; le pseudo vient du token et
+  l'**ELO est lu en base D1** (header `x-voltquiz-elo` posé par le worker — un
+  client ne peut pas déclarer un faux ELO pour viser des adversaires faibles) ;
+  le DO est un **singleton** (idFromName('global'), une seule file) ; rien n'est
+  envoyé pendant le handshake (le client envoie `sync` à l'ouverture, seuls les
+  candidats synchronisés sont appariables) ; les sections critiques sont
+  sérialisées par `blockConcurrencyWhile`.
 
 ## Données externes (client)
 
@@ -147,10 +155,9 @@ révoqué à la déconnexion côté client et à la reconnexion côté serveur),
 ~5-10 Mo (cache local). La synchro serveur est best-effort : en cas de conflit
 multi-appareils, le dernier écrivain gagne côté serveur et `preloadFromServer()` écrase
 le local au démarrage suivant (sauf clé en file d'attente `voltquiz_pending_writes`).
-Le duel en ligne (V2) a son serveur arbitre, son UI, les amis/défis et
-l'historique/classement ELO (phases 1-4 livrées) ; reste le matchmaking
-(phase 5). Limites propres aux amis : la recherche par pseudo révèle
-l'existence d'un compte (et son ELO) à tout joueur connecté — acceptable pour un
-jeu entre connaissances, à revoir si l'appli s'ouvre au grand public. Le rate
-limiting reste en mémoire par isolate (contournable
+Le duel en ligne (V2) est **complet** : serveur arbitre, UI, amis/défis,
+historique/classement ELO et matchmaking. Limites propres aux amis : la recherche
+par pseudo révèle l'existence d'un compte (et son ELO) à tout joueur connecté —
+acceptable pour un jeu entre connaissances, à revoir si l'appli s'ouvre au grand
+public. Le rate limiting reste en mémoire par isolate (contournable
 par changement d'IP, acceptable pour un POC).

@@ -14,6 +14,7 @@ import LobbyDuel from './components/LobbyDuel.jsx';
 import SalleAttente from './components/SalleAttente.jsx';
 import PartieDuel from './components/PartieDuel.jsx';
 import ResultatDuel from './components/ResultatDuel.jsx';
+import FileAttenteMatchmaking from './components/FileAttenteMatchmaking.jsx';
 
 export interface DuelOnlineProps {
   pseudo: string;
@@ -103,6 +104,8 @@ export default function DuelOnline({
       );
     case 'attente':
       return <SalleAttente duel={duel} defiId={contexteDuel?.defiId ?? null} />;
+    case 'matchmaking':
+      return <FileAttenteMatchmaking duel={duel} />;
     case 'initialisation':
       return (
         <PanelCentre

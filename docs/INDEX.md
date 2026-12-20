@@ -24,7 +24,7 @@ Chiffres du corpus : toujours `npm run count:questions`, jamais un nombre en dur
 | Écran partie | `docs/features/game.md` | modifier le jeu | `features/game/` : useGame, useTimer, draw, sous-composants |
 | Écran résultats | `docs/features/results.md` | modifier les résultats | `features/results/` : persist (depuis App.terminer), partage |
 | Admin | `docs/features/admin.md` | `?admin=1` + `comptes.admin=1` | gate serveur (`/api/admin/check`), signalements, soumissions, suggestions, exclusions, compteur |
-| Duel en ligne | `docs/features/duel-en-ligne.md` | modifier le duel en ligne (UI, tirage, protocole, amis/défis, historique) | `features/duel-online/` (écran, hook, reducer pur), `features/amis/` (écran Amis, défis, historique, classement ELO), `lib/duelDraw.ts` (tirage déterministe), `lib/duelProtocol.ts` (miroir protocole + `ContexteDuel`), `api/amis.ts` + `api/defis.ts` + `api/duels.ts`, lien d'invitation `?duel=` |
+| Duel en ligne | `docs/features/duel-en-ligne.md` | modifier le duel en ligne (UI, tirage, protocole, amis/défis, historique, matchmaking) | `features/duel-online/` (écran, hook, reducer pur, file matchmaking), `features/amis/` (écran Amis, défis, historique, classement ELO), `lib/duelDraw.ts` (tirage déterministe), `lib/duelProtocol.ts` (miroir protocole + `ContexteDuel` + `MessageMatchmaking`), `api/amis.ts` + `api/defis.ts` + `api/duels.ts` + `api/matchmaking.ts`, DO `DuelRoom` + `Matchmaking`, lien d'invitation `?duel=` |
 
 Guides à la racine : `README.md` seul (guide client pas à pas). Cette doc + `docs/veille-quizup.md`
 (veille QuizUp, archivée) sont dans `docs/`.

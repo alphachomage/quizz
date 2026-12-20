@@ -8,10 +8,10 @@
 // envoyé pendant le handshake, il pourrait être perdu), puis 'pret' avec son
 // tirage, 'reponse' à chaque question, 'abandon' pour quitter.
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { apiCreateRoom, apiDuelSocket, apiJoinRoom } from '@lib/api.js';
+import { apiCreateRoom, apiDuelSocket, apiJoinRoom, apiMatchmakingSocket } from '@lib/api.js';
 import { tirageDuel } from '@lib/duelDraw.js';
 import { DUEL_QUESTIONS_EN_LIGNE } from '@lib/duelProtocol.js';
-import type { ConfigDuelClient, MessageServeur } from '@lib/duelProtocol.js';
+import type { ConfigDuelClient, MessageMatchmaking, MessageServeur } from '@lib/duelProtocol.js';
 import { loadThemes } from '@data/questions.js';
 import { CORPUS_VERSION } from '@data/theme-manifest.js';
 import { duelReducer, etatInitialDuel } from './duelReducer.js';
@@ -24,6 +24,9 @@ export interface DuelEnLigne {
   etat: EtatDuelClient;
   creerDuel: (config: ConfigDuelClient) => void;
   rejoindreDuel: (code: string) => void;
+  /** File de matchmaking classé (V2 phase 5) : cherche un inconnu de ELO proche. */
+  rejoindreMatchmaking: () => void;
+  annulerMatchmaking: () => void;
   repondre: (choix: number) => void;
   abandonner: () => void;
   revanche: () => void;
@@ -34,6 +37,7 @@ export interface DuelEnLigne {
 export function useDuelEnLigne(): DuelEnLigne {
   const [etat, dispatch] = useReducer(duelReducer, etatInitialDuel);
   const wsRef = useRef<WebSocket | null>(null);
+  const mmRef = useRef<WebSocket | null>(null); // socket de matchmaking (file classée)
   const roomIdRef = useRef<string | null>(null);
   const configRef = useRef<ConfigDuelClient | null>(null);
   const fermetureVolontaireRef = useRef(false);
@@ -206,6 +210,101 @@ export function useDuelEnLigne(): DuelEnLigne {
     [envoyer]
   );
 
+  // --- Matchmaking classé (V2 phase 5) -------------------------------------------
+
+  const fermerMatchmaking = useCallback(() => {
+    const ws = mmRef.current;
+    mmRef.current = null;
+    if (ws) {
+      try {
+        ws.close();
+      } catch {
+        /* déjà fermé */
+      }
+    }
+  }, []);
+
+  const rejoindreMatchmaking = useCallback(() => {
+    fermerSocket();
+    fermerMatchmaking();
+    reconnexionTenteeRef.current = false;
+    dispatch({ type: 'matchmaking_debut', maintenant: Date.now() });
+    let ws: WebSocket;
+    try {
+      ws = apiMatchmakingSocket();
+    } catch {
+      dispatch({ type: 'erreur_locale', message: 'Connexion impossible.' });
+      return;
+    }
+    mmRef.current = ws;
+    // Comme pour le socket de duel : on envoie 'sync' à l'ouverture — le serveur
+    // ne renvoie RIEN pendant le handshake 101 (un message parti trop tôt peut
+    // être perdu) ; 'sync' déclenche l'inscription « prête » et la recherche.
+    ws.onopen = () => {
+      try {
+        ws.send(JSON.stringify({ type: 'sync' }));
+      } catch {
+        /* socket déjà fermé */
+      }
+    };
+    ws.onmessage = (ev) => {
+      let msg: MessageMatchmaking;
+      try {
+        msg = JSON.parse(String(ev.data)) as MessageMatchmaking;
+      } catch {
+        return; // message illisible : ignoré
+      }
+      if (msg.type === 'apparie') {
+        // Apparié : on quitte la file et on rejoint la room de duel CLASSÉ créée
+        // par le serveur (l'ELO sera appliqué en fin de duel par DuelRoom).
+        fermerMatchmaking();
+        const config: ConfigDuelClient = {
+          type: 'classe',
+          themeId: null,
+          niveau: null,
+          modeQuestions: 'aleatoire',
+        };
+        configRef.current = config;
+        dispatch({ type: 'connexion', roomId: msg.roomId, config, maintenant: Date.now() });
+        connecter(msg.roomId);
+      } else if (msg.type === 'erreur') {
+        dispatch({ type: 'erreur_locale', message: msg.message });
+      }
+      // 'inscrit' / 'annule' / 'pong' : rien à faire côté reducer (le temps
+      // d'attente affiché est calculé localement depuis matchmakingDepuis).
+    };
+    ws.onclose = () => {
+      if (mmRef.current !== ws) return; // fermeture volontaire (apparié ou annulé)
+      mmRef.current = null;
+      if (etatRef.current.phase === 'matchmaking') {
+        dispatch({
+          type: 'erreur_locale',
+          message: 'Connexion perdue pendant la recherche. Réessaie.',
+        });
+      }
+    };
+  }, [connecter, fermerMatchmaking, fermerSocket]);
+
+  const annulerMatchmaking = useCallback(() => {
+    const ws = mmRef.current;
+    mmRef.current = null; // fermeture volontaire : onclose n'affichera pas d'erreur
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      try {
+        ws.send(JSON.stringify({ type: 'annuler' }));
+      } catch {
+        /* socket déjà fermé */
+      }
+    }
+    if (ws) {
+      try {
+        ws.close();
+      } catch {
+        /* déjà fermé */
+      }
+    }
+    dispatch({ type: 'retour_lobby', maintenant: Date.now() });
+  }, []);
+
   const abandonner = useCallback(() => {
     envoyer({ type: 'abandon' });
     fermerSocket();
@@ -228,16 +327,34 @@ export function useDuelEnLigne(): DuelEnLigne {
 
   // Timer d'affichage : un tick 5 fois/seconde recalcule le temps restant (le
   // serveur reste l'arbitre du timeout ; ceci ne fait qu'afficher la barre).
+  // Pendant le matchmaking, le tick alimente le temps d'attente affiché.
   useEffect(() => {
-    if (etat.phase !== 'partie') return;
+    if (etat.phase !== 'partie' && etat.phase !== 'matchmaking') return;
     const id = window.setInterval(() => {
       dispatch({ type: 'tick', maintenant: Date.now() });
     }, 200);
     return () => window.clearInterval(id);
   }, [etat.phase]);
 
-  // Fermeture propre du socket au démontage de l'écran.
-  useEffect(() => () => fermerSocket(), [fermerSocket]);
+  // Fermeture propre des sockets au démontage de l'écran.
+  useEffect(
+    () => () => {
+      fermerSocket();
+      fermerMatchmaking();
+    },
+    [fermerSocket, fermerMatchmaking]
+  );
 
-  return { etat, creerDuel, rejoindreDuel, repondre, abandonner, revanche, retourLobby, fermer };
+  return {
+    etat,
+    creerDuel,
+    rejoindreDuel,
+    rejoindreMatchmaking,
+    annulerMatchmaking,
+    repondre,
+    abandonner,
+    revanche,
+    retourLobby,
+    fermer,
+  };
 }

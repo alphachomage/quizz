@@ -569,3 +569,12 @@ export const apiDuelsAmis = (pseudo: string): Promise<DuelsAmisResponse> =>
   appel(`/duels/amis/${encodeURIComponent(pseudo)}`);
 export const apiClassementElo = (amis = false): Promise<ClassementEloResponse> =>
   appel(`/classement-elo${amis ? '?amis=1' : ''}`);
+
+/** WebSocket du matchmaking (V2 phase 5) : file d'attente des duels classés.
+ *  Token en ?token= vérifié avant l'upgrade ; le pseudo et l'ELO sont déduits
+ *  côté serveur (token + base D1), jamais déclarés par le client. */
+export function apiMatchmakingSocket(): WebSocket {
+  const wsOrigin = currentOrigin().replace(/^http/, 'ws');
+  const token = tokenActuel() || '';
+  return new WebSocket(`${wsOrigin}/api/matchmaking?token=${encodeURIComponent(token)}`);
+}

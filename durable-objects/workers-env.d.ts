@@ -103,6 +103,7 @@ interface Env {
   DB: D1Database;
   ROOMS: KVNamespace;
   DUEL_ROOMS: DurableObjectNamespace;
+  MATCHMAKING: DurableObjectNamespace;
   ENVIRONMENT: string;
   APP_VERSION: string;
   CSP_REPORT_ONLY: string;
