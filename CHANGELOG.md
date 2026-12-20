@@ -19,6 +19,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
   suppression de production n'est pas exécutée par cette entrée de changelog.
 - Tests dédiés au parcours code/session, à Resend absent, à l'expiration, aux tentatives,
   à l'écran React et à la purge/idempotence du cache.
+- **Preview Cloudflare isolée** : D1 `voltquiz-preview` (Europe occidentale) et KV
+  `ROOMS_PREVIEW` créés puis migrés jusqu'à `0006`. `[env.preview]` déclare ses variables,
+  bindings et Durable Objects sans réutiliser ceux de production. `npm run deploy:preview`
+  sélectionne l'environnement pendant le build Vite et refuse tout ID de production
+  (`scripts/deploy-preview.mjs`, `scripts/lib/preview-deploy.mjs`) ; dry-run validé, sans
+  publication de production ni reset distant exécuté.
 
 ### Ajouté (duel en ligne, phase 5/5 : matchmaking classé)
 - **Matchmaking contre un inconnu** : Durable Object singleton `Matchmaking`

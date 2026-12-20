@@ -4,8 +4,8 @@
 |---|---|---|---|
 | dev local | `npm run dev` | http://localhost:5173 (Vite génère manifeste + corpus.json au démarrage), D1 locale sqlite | locale (workerd) |
 | preview local | `npm run preview` | http://localhost:4173 (build prod servie, sans worker) | aucune (retombe sur le cache local) |
-| preview Cloudflare | `npm run deploy:preview` | `wrangler deploy --env preview` (`ENVIRONMENT=preview`) | distante (preview) |
-| prod | `npm run deploy` (ou auto par Cloudflare) | https://voltquiz.joris-leo81.workers.dev (`ENVIRONMENT=production`) | distante (prod) |
+| preview Cloudflare | `npm run deploy:preview` | https://voltquiz-preview.joris-leo81.workers.dev (`ENVIRONMENT=preview`) | `voltquiz-preview`, isolée de la prod |
+| prod | `npm run deploy` (ou auto par Cloudflare) | https://voltquiz.joris-leo81.workers.dev (`ENVIRONMENT=production`) | `voltquiz`, distante (prod) |
 
 Ne jamais déployer la prod depuis une branche non reviewée.
 
@@ -15,12 +15,50 @@ Ne jamais déployer la prod depuis une branche non reviewée.
 npm run dev             # DEV local -> http://localhost:5173
 npm run build           # build prod (dist/)
 npm run preview         # sert la prod en local -> http://localhost:4173
-npm run deploy:preview  # vite build + wrangler deploy --env preview (D1 preview)
-npm run deploy          # vite build + wrangler deploy (prod, D1 active)
+npm run db:migrate:preview  # applique les migrations sur la D1 preview distante
+npm run deploy:preview  # build preview + contrôle des IDs + déploiement preview
+npm run deploy:preview -- --dry-run  # même contrôle, sans publication
+npm run deploy          # build prod + déploiement prod
+npm run db:migrate      # applique les migrations sur la D1 de prod
 npx wrangler login      # première fois
-npx wrangler deploy --dry-run   # valide worker.ts + wrangler.toml sans déployer
+npm run build && npx wrangler deploy --dry-run  # valide le build prod sans déployer
 npm run tail            # wrangler tail --format pretty (logs temps réel)
 ```
+
+## Preview Cloudflare isolée
+
+Le top-level de `wrangler.toml` décrit la production. `[env.preview]` déclare un Worker
+`voltquiz-preview` avec ses propres variables, D1, KV et bindings Durable Objects : ces
+bindings ne sont pas hérités automatiquement par un environnement Wrangler.
+
+Le plugin Vite aplatit l'environnement choisi **pendant le build** dans
+`dist/voltquiz/wrangler.json`. `scripts/deploy-preview.mjs` pose donc
+`CLOUDFLARE_ENV=preview` pour le build, puis vérifie le Worker, les IDs D1/KV, les Durable
+Objects et leurs migrations avec `scripts/lib/preview-deploy.mjs` avant d'appeler Wrangler.
+Ne pas remplacer cette commande par `vite build && wrangler deploy --env preview` : sur la
+configuration redirigée, `--env` peut être ignoré et réutiliser les bindings de production.
+
+Pour recréer les ressources preview :
+
+```bash
+npx wrangler d1 create voltquiz-preview --location weur
+npx wrangler kv namespace create ROOMS_PREVIEW
+# Reporter les nouveaux IDs dans wrangler.toml ET scripts/lib/preview-deploy.mjs.
+npm run db:migrate:preview
+npm run deploy:preview -- --dry-run
+npm run deploy:preview
+```
+
+Après ce premier déploiement, configurer les secrets Resend de la preview (saisie interactive,
+ne jamais coller la clé dans le chat ou dans Git) :
+
+```bash
+npx wrangler secret put RESEND_API_KEY --env preview --config wrangler.toml
+npx wrangler secret put RESEND_FROM_EMAIL --env preview --config wrangler.toml
+```
+
+Le `--config wrangler.toml` explicite est également utilisé par les migrations et le script de
+reset pour ignorer la configuration redirigée de `dist/` après un build preview.
 
 - `worker.ts` sert les assets (`env.ASSETS`, `run_worker_first = true`), pose les
   headers de sécurité + le cache sur CHAQUE réponse, route `/api/*` (`worker-api.ts`).
@@ -37,20 +75,24 @@ npm run tail            # wrangler tail --format pretty (logs temps réel)
 production. Aucun secret Cloudflare n'est stocké dans GitHub.
 
 - Avant chaque push, en local : les vérifications de la règle 11 d'`AGENTS.md` (`lint`,
-  `typecheck`, `lint:arch`, `test`, `build`, `wrangler deploy --dry-run`) — c'est le
+  `typecheck`, `lint:arch`, `test`, `build`, dry-runs prod et preview) — c'est le
   contrat de merge, il n'y a plus de filet CI côté GitHub.
 - Déploiement manuel de secours : `npm run deploy` / `npm run deploy:preview`, avec
   `npx wrangler login` (navigateur, une fois) ou la variable d'environnement
   `CLOUDFLARE_API_TOKEN` posée sur le poste local. **Ne jamais mettre ce token dans le dépôt.**
 - La prod doit répondre : `curl -s https://voltquiz.joris-leo81.workers.dev/api/ping`.
+- La preview doit répondre : `curl -s https://voltquiz-preview.joris-leo81.workers.dev/api/ping`.
 
 ## Variables (`wrangler.toml`)
 
 `[vars]` (prod) : `ENVIRONMENT`, `APP_VERSION`, `CSP_REPORT_ONLY` (true = CSP en
 observation 48 h avec rapports sur `/api/csp-report`, puis false pour appliquer),
 `ALLOWED_ORIGINS`.
-`[env.preview]` : `ENVIRONMENT = "preview"`, `CSP_REPORT_ONLY = "true"`.
+`[env.preview.vars]` : mêmes clés avec `ENVIRONMENT = "preview"`,
+`CSP_REPORT_ONLY = "true"` et l'origine `voltquiz-preview`.
 Accès admin : pas de var d'env — flag `admin = 1` sur le compte en table D1 `comptes`
 (promu par `wrangler d1 execute`, voir `docs/features/admin.md`).
-Bindings : `DB` (D1), `ROOMS` (KV), `DUEL_ROOMS` (Durable Object) — voir
-`docs/stockage-d1.md`. Plus de `V2_ENABLED` : la base D1 est le défaut.
+Bindings de production : `DB` (D1 `voltquiz`), `ROOMS` (KV `ROOMS`), `DUEL_ROOMS` et
+`MATCHMAKING` (Durable Objects). `[env.preview]` déclare ses propres bindings vers
+`voltquiz-preview` et `ROOMS_PREVIEW` — voir `docs/stockage-d1.md`. Plus de `V2_ENABLED` :
+la base D1 est le défaut.

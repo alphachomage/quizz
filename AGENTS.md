@@ -81,11 +81,12 @@ Toute branche part de `origin/main` à jour. Si une consigne de ce fichier contr
    `test:game:daily`, `test:scoring`… Un script npm qui cite un fichier inexistant casse
    `npm run lint` (`scripts/check-repo.mjs`) : en renommant/supprimant un test, mettre à jour `package.json`.
 10. **Environnements explicites** : `npm run dev` = local (5173) ; `npm run preview` = build
-    local servi (4173) ; `npm run deploy:preview` = Cloudflare **preview** (D1 active) ;
+    local servi (4173) ; `npm run deploy:preview` = Cloudflare **preview** (D1/KV isolés) ;
     `npm run deploy` = Cloudflare **prod**. Ne jamais déployer la prod depuis une branche
     non reviewée.
 11. **Avant chaque merge** : `npm run lint` + `npm run typecheck` + `npm run lint:arch` +
-    `npm test` + `npm run build` + `npx wrangler deploy --dry-run` tous verts.
+    `npm test` + `npm run build` + `npx wrangler deploy --dry-run` (prod) +
+    `npm run deploy:preview -- --dry-run` (preview isolée) tous verts.
 12. **Review de chaque étape/commit** (par l'agent parent) : relire le **code** (règles
     ci-dessus + bonnes pratiques React) **ET la documentation** avant de merger, avec la
     checklist détaillée de `docs/methodologie.md` (« Checklist avant chaque merge ») :
@@ -117,7 +118,8 @@ Toute branche part de `origin/main` à jour. Si une consigne de ce fichier contr
 npm run dev              # DEV local -> http://localhost:5173
 npm run build            # build prod (dist/) + génère le manifeste des thèmes
 npm run preview          # PROD buildée servie en local -> http://localhost:4173
-npm run deploy:preview   # déploiement Cloudflare PREVIEW (env preview, D1 active)
+npm run deploy:preview   # déploiement Cloudflare PREVIEW (D1/KV isolés)
+npm run deploy:preview -- --dry-run # valide le build PREVIEW sans publier
 npm run deploy           # déploiement Cloudflare PROD
 npm run lint             # eslint (0 erreur, 0 warning) + check-repo ; lint:arch = pas de cycle
 npm run typecheck        # tsc --noEmit (strict sur les .ts/.tsx)
@@ -127,8 +129,9 @@ npm run count:questions  # comptage réel du corpus (thèmes, questions, doublon
 npm run questions:import # importe les lots de content/inbox/ (--dry-run pour simuler)
 npm run questions:lint   # règles qualité du corpus + dette (aussi dans npm run lint)
 npm run db:migrate:local # applique les migrations D1 en LOCAL (dev workerd, .wrangler/state)
+npm run db:migrate:preview # applique les migrations D1 en PREVIEW isolée
 npm run db:migrate       # applique les migrations D1 en PROD (wrangler login ou CLOUDFLARE_API_TOKEN)
-npx wrangler deploy --dry-run   # valide worker.ts + wrangler.toml sans déployer
+npm run build && npx wrangler deploy --dry-run # valide le build PROD sans déployer
 ```
 
 ## Où est quoi ? (pointeurs rapides)

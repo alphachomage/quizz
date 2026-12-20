@@ -27,7 +27,8 @@
 - [ ] `npm run lint` **0 erreur 0 warning** (inclut `scripts/check-repo.mjs`),
       `npm run typecheck`, `npm run lint:arch` 0 cycle
 - [ ] `npm test` + `npm run test:coverage` (seuils `vitest.config.ts`, ratchet) +
-      `npm run build` + `npx wrangler deploy --dry-run` verts (toujours, règle 11)
+      `npm run build` + `npx wrangler deploy --dry-run` (prod) +
+      `npm run deploy:preview -- --dry-run` (preview) verts (toujours, règle 11)
 - [ ] refactor d'un écran ou d'un hook de jeu : les tests ne suffisent pas, faire une
       partie à la main (`npm run dev`) dans le mode touché avant de pousser
 - [ ] écran ou interaction ajouté/modifié : chaque action a son retour visuel et tout se coupe
@@ -79,11 +80,15 @@ compteurs utilisateur à zéro sans supprimer de données lors d'une migration a
 | SDK Resend | Client typé et helpers du fournisseur | Nouvelle librairie pour un seul endpoint, surface de dépendances inutile ici |
 | Reset dans une migration D1 | Exécution reproductible | Supprimerait des données sur chaque environnement où la migration est appliquée |
 | Script de reset séparé | Export obligatoire, dry-run, doubles confirmations et review du SQL | Opération manuelle à documenter et à autoriser |
+| `CLOUDFLARE_ENV=preview` au build + script Node | Fonctionne sur Windows et Linux, IDs preview vérifiés avant publication, aucune dépendance | Le build et le contrôle de configuration doivent rester synchronisés |
+| `wrangler deploy --env preview` après le build | Commande plus courte | La configuration Vite redirigée est aplatie : l'environnement peut être ignoré et les bindings de production réutilisés |
+| Ajouter `cross-env` | Syntaxe de variable d'environnement uniforme | Nouvelle librairie uniquement pour le script de preview |
 
 **Décision** : `api/resend.ts` appelle directement `https://api.resend.com/emails` ;
 `scripts/reset-user-data.mjs` reste hors migrations et exige sauvegarde et confirmations.
 Les codes et mots de passe utilisent PBKDF2 avec sel ; aucune session n'est émise avant
-validation du code.
+validation du code. `scripts/deploy-preview.mjs` sélectionne la preview pendant le build,
+puis `scripts/lib/preview-deploy.mjs` refuse tout Worker, D1 ou KV de production.
 
 ### Autres décisions documentées
 
@@ -98,7 +103,7 @@ les choix techniques en les expliquant.
 ## Environnements
 
 `npm run dev` (local 5173), `npm run preview` (build servie en local 4173),
-`npm run deploy:preview` (Cloudflare preview, D1 active),
+`npm run deploy:preview` (Cloudflare preview, D1/KV isolés),
 `npm run deploy` (prod, D1 active) — détail dans `docs/deploiement.md`.
 
 ## Subagents / parallélisation

@@ -12,14 +12,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy:preview": "vite build && wrangler deploy --env preview",
+    "deploy:preview": "node scripts/deploy-preview.mjs",
     "deploy": "vite build && wrangler deploy",
     "lint": "eslint src tests worker.ts worker-api.ts api durable-objects scripts vite.config.ts vitest.config.ts eslint.config.js && node scripts/check-repo.mjs && node scripts/questions-lint.mjs",
     "check:repo": "node scripts/check-repo.mjs",
     "lint:arch": "madge --circular --ts-config tsconfig.json --extensions ts,tsx src/",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --maxWorkers=4",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:data": "vitest run tests/data",
@@ -42,7 +42,8 @@
     "test:accounts": "vitest run tests/unit/lib/accounts.test.ts",
     "typecheck": "tsc --noEmit",
     "db:migrate:local": "wrangler d1 migrations apply voltquiz --local",
-    "db:migrate": "wrangler d1 migrations apply voltquiz --remote"
+    "db:migrate:preview": "wrangler d1 migrations apply voltquiz-preview --remote --env preview --config wrangler.toml",
+    "db:migrate": "wrangler d1 migrations apply voltquiz --remote --config wrangler.toml"
   },
   "dependencies": {
     "react": "^18.3.1",

@@ -17,8 +17,10 @@
 - **Configuration Resend** : les secrets `RESEND_API_KEY` et `RESEND_FROM_EMAIL` sont
   obligatoires. Sans eux, l'inscription renvoie 503 et ne réserve aucun pseudo. L'appel
   utilise l'API HTTPS de Resend dans `api/resend.ts`, sans SDK ni nouvelle dépendance.
-  Configuration production : `npx wrangler secret put RESEND_API_KEY` puis
-  `npx wrangler secret put RESEND_FROM_EMAIL` (ajouter `--env preview` pour la preview).
+  Configuration production : `npx wrangler secret put RESEND_API_KEY --config wrangler.toml`
+  puis `npx wrangler secret put RESEND_FROM_EMAIL --config wrangler.toml`. Pour la preview,
+  ajouter `--env preview` aux deux commandes, après un premier déploiement du Worker preview.
+  Le `--config wrangler.toml` explicite ignore la configuration redirigée générée dans `dist/`.
   En dev local, ces deux clés peuvent être placées dans `.dev.vars`, ignoré par Git.
 - **Session** : clé `voltquiz_session` (`currentSession()`). Les gardes de
   `api/session.ts` joignent `sessions` à `comptes` et exigent `email_verifie = 1`, y
@@ -72,7 +74,9 @@ Le script refuse de tourner sans ces flags, sans export non vide, ou si des room
 sont présentes. `--dry-run` affiche le SQL sans appeler Cloudflare. L'export doit avoir un
 chemin unique, par exemple `reset-backups/avant-reset-AAAAMMDD-HHMMSS.sql`, dossier ignoré
 par Git car il contient des données personnelles. Le script refuse d'écraser un export
-existant et le dossier `backups/` protégé n'est pas utilisé.
+existant et le dossier `backups/` protégé n'est pas utilisé. Le script appelle le binaire
+Wrangler local avec `--config wrangler.toml` : un build preview dans `dist/` ne peut pas
+changer la cible du reset.
 
 Au prochain chargement avec l'API accessible, `applyResetGeneration()` dans
 `src/lib/storage.ts` purge les clés `voltquiz_*` **avant** `preloadFromServer()`, y

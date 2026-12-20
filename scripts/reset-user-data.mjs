@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { buildResetSql, isResetComplete } from './lib/reset-sql.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Ignore la configuration redirigée de dist/ : le reset vise toujours la production.
+const wranglerBin = path.join(root, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const remote = args.includes('--remote');
@@ -16,7 +18,6 @@ const confirmed = args.includes('--confirm-reset-prod');
 const noLiveState = args.includes('--confirm-no-live-state');
 const backupFlag = args.indexOf('--backup');
 const backupArg = backupFlag >= 0 ? args[backupFlag + 1] : undefined;
-const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
 function oneLine(sql) {
   return sql.replace(/\s+/g, ' ').trim();
@@ -30,7 +31,7 @@ function usage() {
 }
 
 function runWrangler(wranglerArgs) {
-  const result = spawnSync(npx, ['wrangler', ...wranglerArgs], {
+  const result = spawnSync(process.execPath, [wranglerBin, ...wranglerArgs, '--config', 'wrangler.toml'], {
     cwd: root,
     env: process.env,
     stdio: 'inherit',
@@ -40,7 +41,7 @@ function runWrangler(wranglerArgs) {
 }
 
 function runWranglerCapture(wranglerArgs) {
-  const result = spawnSync(npx, ['wrangler', ...wranglerArgs], {
+  const result = spawnSync(process.execPath, [wranglerBin, ...wranglerArgs, '--config', 'wrangler.toml'], {
     cwd: root,
     env: process.env,
     encoding: 'utf8',

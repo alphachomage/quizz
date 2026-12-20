@@ -8,7 +8,7 @@ npm run test:game      # UNIQUEMENT le flux solo (tests/integration/game-solo.te
 npm run test:game:duel / :rogue / :daily   # game-duel / game-rogue / game-daily
 npm run test:unit        # tests/unit/**  ·  npm run test:integration  ·  npm run test:data
 npm run test:scoring / :draw / :similarity / :accounts
-npx vitest run tests/unit/worker/api-email-verification.test.ts tests/unit/lib/storage-reset.test.ts tests/unit/features/account-verification.test.tsx tests/scripts/reset-user-data.test.ts
+npx vitest run tests/unit/worker/api-email-verification.test.ts tests/unit/lib/storage-reset.test.ts tests/unit/features/account-verification.test.tsx tests/scripts/reset-user-data.test.ts tests/scripts/deploy-preview.test.ts
 npx vitest run tests/scripts   # scripts du corpus : règles qualité, lint avec dette, import inbox
 npm run questions:lint   # qualité du corpus (aussi lancé par npm run lint)
 npm run test:coverage    # couverture avec seuils appliqués (échoue si en dessous)
@@ -27,7 +27,10 @@ npm run check:repo       # garde-fous repo (aussi lancé par npm run lint) : emo
 - exclus : `src/data/**` (validé par `test:data`) et `src/main.tsx` (bootstrap PWA).
 
 C'est un **plancher, à relever (ratchet)** quand la couverture monte — ne jamais le
-baisser. La commande échoue si les seuils ne sont pas atteints.
+baisser. La commande échoue si les seuils ne sont pas atteints. Elle est limitée à
+**4 workers** (`--maxWorkers=4`) : le parallélisme par défaut saturait le CPU sous
+Windows et provoquait des timeouts aléatoires sur `tests/data/corpus-draw.test.ts`.
+Ce réglage ne change ni les assertions ni les seuils.
 
 ## Arborescence
 
@@ -54,7 +57,8 @@ tests/
 │                                 #   avec faux WebSocket : lobby → salon → partie → résultat)
 ├── integration/                  # game-solo, game-duel, game-rogue, game-daily, game-quit,
 │                                 # app-shell (parcours complet invité -> partie)
-├── scripts/                      # quality, questions-import, questions-lint, reset-user-data :
+├── scripts/                      # quality, questions-import, questions-lint, reset-user-data,
+│                                 #   deploy-preview (garde-fous des IDs preview) :
 │                                 #   contenu temporaire (tmp-content.ts), SQL compact du reset,
 │                                 #   jamais le vrai corpus ni d'appel Cloudflare
 └── data/                         # content.test.ts (structure de content/, ids) +
@@ -77,6 +81,6 @@ tests/
 - Les scores exacts sont vérifiés (solo 285 pts/10 bonnes, duel 175/joueur,
   quotidien 245).
 - Avant chaque merge (règle 11, en local — plus de CI GitHub) : `npm run lint` +
-  `typecheck` + `lint:arch` + `test` + `build` + `wrangler deploy --dry-run`
-  (voir `docs/deploiement.md`).
+  `typecheck` + `lint:arch` + `test` + `build` + `wrangler deploy --dry-run` (prod) +
+  `npm run deploy:preview -- --dry-run` (preview, voir `docs/deploiement.md`).
 - Une seule façon de tester : Vitest (`npm test`). Plus de suite « legacy » séparée.

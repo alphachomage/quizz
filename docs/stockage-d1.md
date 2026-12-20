@@ -57,7 +57,10 @@ en prod.
 ```bash
 npm run db:migrate:local   # applique migrations/ sur la D1 LOCALE (0001 + 0002 + suivantes)
 npm run dev                # http://localhost:5173 — /api/kv fonctionne contre la D1 locale
-npm run db:migrate         # applique sur la D1 distante (prod) — nécessite wrangler login ou CLOUDFLARE_API_TOKEN
+npm run db:migrate:preview # applique sur la D1 distante ISOLÉE voltquiz-preview
+npm run db:migrate         # applique sur la D1 distante de PROD voltquiz
+# Les commandes distantes nécessitent wrangler login ou CLOUDFLARE_API_TOKEN et utilisent
+# explicitement --config wrangler.toml pour ignorer la configuration redirigée de dist/.
 ```
 
 Smoke test local : `curl -X POST localhost:5173/api/kv/test -d '{"value":42}' -H 'Content-Type: application/json'`
@@ -125,7 +128,10 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   `ROOMS` (KV id `2e95c8f1ba2449b5b83f9614d1aa12a9`), `DUEL_ROOMS` (Durable Object,
   migration `v1`) + `MATCHMAKING` (Durable Object singleton — file de matchmaking
   classé, migration `v2`, `durable-objects/Matchmaking.ts` + logique pure
-  `matchmaking-engine.ts`). **Plus de `V2_ENABLED`** : supprimé, la base est le
+  `matchmaking-engine.ts`). `[env.preview]` déclare le Worker `voltquiz-preview` avec la D1
+  `voltquiz-preview`, le KV `ROOMS_PREVIEW` et ses propres bindings Durable Objects ; les IDs
+  sont dans `wrangler.toml` et contrôlés par `scripts/lib/preview-deploy.mjs`.
+  **Plus de `V2_ENABLED`** : supprimé, la base est le
   défaut (chaque route renvoie 503 « binding manquant » si D1/KV/DO n'est pas configuré).
 - `migrations/0001_init.sql` : tables comptes, parties, records, xp, soumissions, kv.
   `migrations/0002_sync_client.sql` : renomme `kv` -> `sync_client`, ajoute
@@ -139,8 +145,8 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   `migrations/0006_email_verification.sql` : colonne `comptes.email_verifie`, table
   `verifications_email` (hash PBKDF2, expiration, tentatives) et table `app_state`
   (marqueur `reset_generation`, vide tant qu'aucun reset n'a été autorisé).
-  Appliquées en local ET en remote :
-  `npx wrangler d1 migrations apply voltquiz --local` puis `--remote`.
+  Chaque environnement suit ses migrations indépendamment : `npm run db:migrate:local`,
+  `npm run db:migrate:preview` (D1 isolée) et `npm run db:migrate` (production).
 - `worker-api.ts` (routeur) + `api/` (sessions : `api/session.ts`) : **toutes les routes de données exigent `Authorization: Bearer <token>`**
   (jointure `sessions` → `comptes.email_verifie = 1`, 401 sinon, 503 sans DB) ; le pseudo est forcé = celui du token sur
   parties/records/xp/soumissions, et `/api/kv/:cle` est namespacé `<pseudo>:<cle>` en
