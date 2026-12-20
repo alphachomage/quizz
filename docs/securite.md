@@ -101,6 +101,12 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
   accepter/refuser est réservé au destinataire, annuler au créateur. La config du
   duel d'un défi passe par la même validation `lireConfigDuel` que les rooms, avec
   le type **forcé `amical`** côté serveur (jamais celui du body).
+- **Historique des duels (V2 phase 4, `api/duels.ts`)** : routes en LECTURE
+  seule de la table `duels` (écrite par le Durable Object) ; le détail complet
+  d'un duel (questions + réponses des 2 joueurs) est réservé aux **participants**
+  (403 pour un tiers) ; le face à face V/D contre un pseudo exige une amitié
+  **acceptée** (403 sinon) ; les résumés de « mes duels » ne contiennent pas le
+  détail JSON (allégement de la réponse).
 
 ## Données externes (client)
 
@@ -141,9 +147,9 @@ révoqué à la déconnexion côté client et à la reconnexion côté serveur),
 ~5-10 Mo (cache local). La synchro serveur est best-effort : en cas de conflit
 multi-appareils, le dernier écrivain gagne côté serveur et `preloadFromServer()` écrase
 le local au démarrage suivant (sauf clé en file d'attente `voltquiz_pending_writes`).
-Le duel en ligne (V2) a son serveur arbitre, son UI et les amis/défis
-(phases 1-3 livrées) ; restent l'historique et les classements (phase 4) et le
-matchmaking (phase 5). Limite propre aux amis : la recherche par pseudo révèle
+Le duel en ligne (V2) a son serveur arbitre, son UI, les amis/défis et
+l'historique/classement ELO (phases 1-4 livrées) ; reste le matchmaking
+(phase 5). Limites propres aux amis : la recherche par pseudo révèle
 l'existence d'un compte (et son ELO) à tout joueur connecté — acceptable pour un
 jeu entre connaissances, à revoir si l'appli s'ouvre au grand public. Le rate
 limiting reste en mémoire par isolate (contournable

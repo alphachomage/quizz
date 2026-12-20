@@ -15,7 +15,7 @@ aucun composant ne touche au stockage directement.
 | `records` | Records serveur par mode × niveau × thème | `cle TEXT PRIMARY KEY` | Oui : `records.ts` → `/api/records` |
 | `xp` | XP serveur par compte × thème | `pseudo_theme TEXT PRIMARY KEY` | Oui : `xp.ts` → `/api/xp` |
 | `soumissions` | Questions proposées par les joueurs (modération admin cross-device) | relationnelle + index `etat`, `theme_id` | Oui : `submissions.ts` → `/api/soumissions` |
-| `duels` | Historique des duels en ligne (V2) : scores, vainqueur, détail JSON question par question, deltas ELO | relationnelle + index `joueur_a`, `joueur_b`, `statut` | Non : écrit par le Durable Object ; routes de lecture en phase 4 |
+| `duels` | Historique des duels en ligne (V2) : scores, vainqueur, détail JSON question par question, deltas ELO | relationnelle + index `joueur_a`, `joueur_b`, `statut` | Oui : écrit par le Durable Object ; lecture via `/api/duels/*` + `/api/classement-elo` (écran Amis) |
 | `amis` | Demandes d'amis et amitiés acceptées (V2 phase 3) | relationnelle + index UNIQUE `(demandeur, destinataire)`, index `(destinataire, statut)` | Oui : écran Amis → `/api/amis/*` |
 | `defis` | Défis entre amis avec notification dans l'app (V2 phase 3) | relationnelle + index `(vers, statut)` | Oui : écran Amis + lobby duel → `/api/defis/*` |
 
@@ -106,6 +106,7 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   `apiCreateRoom/apiJoinRoom/apiRoom`, `apiDuelSocket` (token en `?token=`),
   `apiAmis/apiRechercheAmi/apiDemandeAmi/apiReponseAmi/apiRetirerAmi`,
   `apiDefis/apiCreerDefi/apiDefi/apiAccepterDefi/apiRefuserDefi/apiAnnulerDefi`,
+  `apiDuels/apiDuelDetail/apiDuelsAmis/apiClassementElo`,
   `apiHealth/apiStats`. Le token est persisté par `storage.ts` en clé locale
   `voltquiz_token_local` (hors `STORAGE_KEYS`, jamais synchronisé) ;
   `accounts.ts` l'écrit à l'inscription/connexion et le supprime à la déconnexion.
@@ -143,14 +144,18 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   `/api/defis*` (création entre amis acceptés — room KV créée à l'envoi, type
   `amical` forcé ; lecture participants seuls ; `accepter|refuser|annuler`,
   expiration paresseuse 24 h — `api/defis.ts`),
+  `/api/duels*` (historique en LECTURE — `api/duels.ts` : mes duels en résumés
+  orientés « vu par moi » SANS le détail JSON, `/<id>` détail complet réservé aux
+  participants, `/amis/<pseudo>` V/D/égalités contre un ami accepté),
+  `/api/classement-elo` (`?amis=1` : moi + amis acceptés),
   `/api/ping|health` (ouverts), `/api/stats` (session), `/api/csp-report` (ouvert).
   Toutes : validation, `Cache-Control: no-store`, rate limit 30/min/IP + 5/min sur
   `/api/auth/*` (dans `worker.ts`). Plafond de body : 64 Ko en général,
   **1 Mo pour `/api/kv/*`** (l'historique `voltquiz_parties` — 500 parties avec
   détail — dépasse 64 Ko).
 - `durable-objects/DuelRoom.ts` + `duel-engine.ts` + `duel-types.ts` : **duel en
-  ligne (V2 — serveur, UI et amis/défis livrés, phases 1-3 ; historique et
-  classements phase 4, matchmaking phase 5)**. Répartition
+  ligne (V2 — serveur, UI, amis/défis et historique/classement ELO livrés,
+  phases 1-4 ; matchmaking phase 5)**. Répartition
   des rôles : **KV ROOMS** = config de la room + découverte (créée par
   `POST /api/room` avec config validée, TTL 1 h) ; **Durable Object** = état live
   autoritaire (machine à états `duel-engine.ts`, module pur testé sans workerd),

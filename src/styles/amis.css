@@ -111,3 +111,115 @@
   align-items: center;
   justify-content: center;
 }
+
+/* ===== Historique des duels (phase 4) ===== */
+
+/* Ligne de résumé d'un duel */
+.resume-duel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+
+.resume-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  align-self: flex-start;
+  padding: var(--esp-2) var(--esp-8);
+  border-radius: var(--radius-pilule);
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid var(--bordure);
+}
+
+.resume-victoire {
+  color: var(--succes);
+  border-color: var(--succes);
+}
+
+.resume-defaite {
+  color: var(--erreur);
+  border-color: var(--erreur);
+}
+
+.resume-egalite,
+.resume-encours,
+.resume-annule {
+  color: var(--texte-doux);
+}
+
+.resume-detail {
+  padding: var(--esp-8);
+  border: 1px solid var(--bordure);
+  border-radius: var(--radius-carte);
+  background: var(--carte-2);
+}
+
+/* Détail persisté : une carte par question */
+.duel-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+
+.duel-detail-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding-bottom: var(--esp-8);
+  border-bottom: 1px solid var(--bordure);
+}
+
+.duel-detail-question:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.duel-detail-enonce {
+  margin: 0;
+  font-weight: 600;
+}
+
+.duel-detail-joueurs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+}
+
+.duel-detail-joueur {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-8);
+  flex-wrap: wrap;
+}
+
+.duel-detail-nom {
+  font-weight: 600;
+}
+
+.duel-detail-bonne,
+.duel-detail-mauvaise {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-4);
+  font-weight: 700;
+}
+
+.duel-detail-bonne {
+  color: var(--succes);
+}
+
+.duel-detail-mauvaise {
+  color: var(--erreur);
+}
+
+/* Classement ELO */
+.elo-valeur {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.elo-moi {
+  font-weight: 700;
+}

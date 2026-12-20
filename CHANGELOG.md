@@ -5,6 +5,23 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Ajouté (duel en ligne, phase 4/5 : historique et classement ELO)
+- **Routes de lecture de l'historique** (`api/duels.ts`, câblées dans
+  `worker-api.ts`) : `GET /api/duels` (mes duels, résumés orientés « vu par
+  moi » SANS le détail JSON), `GET /api/duels/<id>` (détail complet `DetailDuel`,
+  participants seuls), `GET /api/duels/amis/<pseudo>` (V/D/égalités + duels
+  contre un ami, amitié acceptée requise, segment `amis` routé avant `:id`),
+  `GET /api/classement-elo` (`?amis=1` : moi + amis acceptés).
+- **Écran Amis enrichi** : section « Mes duels récents », bouton « Historique »
+  par ami (face à face V/D/E + duels), détail dépliable à la demande (points et
+  temps par question et par joueur via `DetailDuelView.tsx`), section
+  « Classement ELO » avec bascule Global / Mes amis. Types miroir dans
+  `src/lib/api.ts`.
+- Tests : 8 tests worker (`api-duels.test.ts`), 4 tests composant
+  (`amis-historique.test.tsx`) ; **E2E réel** : duel amical complet joué via
+  WebSocket puis relu par les routes (21 contrôles OK, ELO inchangé après un
+  amical).
+
 ### Ajouté (duel en ligne, phase 3/5 : amis et défis)
 - **Écran « Amis »** (`src/features/amis/`) : bouton « Amis » sur l'accueil avec
   **badge de notification** (demandes d'ami + défis reçus, poll 30 s,

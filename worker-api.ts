@@ -1,7 +1,7 @@
 /* global Env */
 // worker-api.ts — mini-routeur /api/* de VQuizz (zéro dépendance), importé par worker.ts.
 // Routeur fin : la logique de chaque route vit dans api/ (http, session, crypto, kv, auth,
-// games, classement, progression, soumissions, admin, room, stats).
+// games, classement, progression, soumissions, admin, room, amis, defis, duels, stats).
 // La base D1 est le stockage par défaut (plus de porte V2_ENABLED) : toutes les routes
 // répondent dès que les bindings sont présents ; une route renvoie 503 « binding
 // manquant » si D1/KV/DO n'est pas configuré (voir chaque handler).
@@ -20,6 +20,7 @@ import { routeAdminCheck } from './api/admin.js';
 import { routeRoom, routeDuel } from './api/room.js';
 import { routeAmis } from './api/amis.js';
 import { routeDefis } from './api/defis.js';
+import { routeDuels, routeClassementElo } from './api/duels.js';
 import { routeStats, internalCounters } from './api/stats.js';
 
 // Ré-export public : worker.ts et les tests importent depuis worker-api.
@@ -115,5 +116,17 @@ export async function apiRouter(request: Request, env: Env, url: URL): Promise<R
       reste ? reste.split('/').map(decodeURIComponent) : []
     );
   }
+  // Historique des duels (V2 phase 4) : /api/duels, /api/duels/<id>, /api/duels/amis/<pseudo>.
+  if (p === '/api/duels' || p.startsWith('/api/duels/')) {
+    const reste = p.slice('/api/duels'.length).replace(/^\//, '');
+    return routeDuels(
+      request,
+      env,
+      url,
+      reste ? reste.split('/').map(decodeURIComponent) : []
+    );
+  }
+  // Classement ELO (V2 phase 4) : /api/classement-elo?amis=1.
+  if (p === '/api/classement-elo') return routeClassementElo(request, env, url);
   return jsonError('Route API inconnue.', 404);
 }

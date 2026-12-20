@@ -82,12 +82,31 @@ vérité : `durable-objects/duel-types.ts` + `DuelRoom.ts`).
 ## Persistance et progression
 
 - Le résultat est persisté **côté serveur** (table `duels`, écrite par le Durable
-  Object) : l'historique détaillé et les classements du duel liront cette table
-  (phase 4). Le client n'écrit PAS dans l'historique local `parties` pour un duel
-  en ligne (évite les doublons).
+  Object : insertion au départ du duel puis mise à jour à la fin avec le détail
+  JSON `DetailDuel`). Le client n'écrit PAS dans l'historique local `parties`
+  pour un duel en ligne (évite les doublons).
 - Pas d'XP/badges pour l'instant sur les duels en ligne (à définir plus tard).
 - ELO : uniquement les duels `classe` (matchmaking, phase 5) ; les duels créés ici
   sont `amical` (hors ELO, décision client).
+
+## Historique & classement ELO (phase 4)
+
+- **Routes de lecture** (`api/duels.ts`, session requise) : `GET /api/duels`
+  (mes 50 derniers duels, **résumés orientés « vu par moi »** — adversaire,
+  scores inversés si besoin, résultat victoire/défaite/égalité/annulé/en cours,
+  delta ELO pour moi — SANS le détail JSON), `GET /api/duels/<id>` (détail
+  complet `DetailDuel`, **participants seuls**), `GET /api/duels/amis/<pseudo>`
+  (V/D/égalités + duels contre cet ami, **amitié acceptée requise** — le segment
+  `amis` est routé AVANT `:id`), `GET /api/classement-elo` (`?amis=1` : moi +
+  amis acceptés, tri ELO décroissant).
+- **Client** (écran Amis enrichi) : section « Mes duels récents"
+  (`SectionDuelsRecents.tsx`), bouton « Historique » par ami (`HistoriqueAmi.tsx`
+  : face à face V/D/E + duels), détail dépliable à la demande
+  (`DuelResumeLigne.tsx` + `DetailDuelView.tsx` : points et temps par question
+  et par joueur — le texte de la bonne réponse n'est pas stocké dans le détail,
+  seulement correct/incorrect + points + temps), section « Classement ELO »
+  (`SectionClassementElo.tsx`, bascule Global / Mes amis). Types miroir dans
+  `src/lib/api.ts` (`DuelResume`, `DetailDuel`, `ClassementEloRow`…).
 
 ## Tests
 
@@ -105,3 +124,9 @@ vérité : `durable-objects/duel-types.ts` + `DuelRoom.ts`).
   Phase 3 : chaîne complète 3 comptes → demande → acceptation → défi → acceptation
   → duel WebSocket démarré dans la room du défi (20 contrôles OK), plus refus,
   annulation et interdictions de tiers.
+  Phase 4 : `tests/unit/worker/api-duels.test.ts` (8 tests : résumés orientés,
+  détail participants seuls, V/D ami, routage `amis` avant `:id`, classement
+  global/amis), `tests/unit/features/amis-historique.test.tsx` (4 tests) ;
+  E2E réel : duel amical COMPLET joué via WS puis relu par les routes
+  (21 contrôles OK : résumés inversés, détail 10 questions, V/D, classement,
+  ELO inchangé après un amical).

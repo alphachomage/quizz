@@ -42,7 +42,7 @@ Constantes dans `src/lib/scoring.ts` (`ROGUE_MAX`, `ROGUE_VIES_DEPART`, `ROGUE_S
 - **Tutoriel** : affiché une seule fois (popin `ModeConfirmModal`), ensuite la tuile
   lance directement la run. Le tutoriel général est dans `src/features/tutorial/`.
 
-## Duel en ligne (V2 — serveur arbitre + UI + amis/défis, phases 1-3 livrées)
+## Duel en ligne (V2 — serveur arbitre + UI + amis/défis + historique, phases 1-4 livrées)
 
 Règles validées par le client. Le **serveur fait foi** (arbitre) : détails dans
 `docs/stockage-d1.md` (architecture KV/DO/D1) et `docs/securite.md` (anti-triche).
