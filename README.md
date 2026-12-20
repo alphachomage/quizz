@@ -82,6 +82,23 @@ dédiée, fonctionne même **sans internet**.
 
 ---
 
+## Jouer en duel en ligne (entre amis)
+
+1. Sur l'accueil, clique sur la tuile **« Duel en ligne »** (il faut être connecté
+   avec un compte, pas en invité).
+2. **Créer un duel** : choisis « Thème au choix » (puis le thème et le niveau) ou
+   « Aléatoire », puis **« Créer le duel »**. Un code de 8 caractères s'affiche.
+3. **Partage le code** (bouton « Copier le code ») ou le **lien d'invitation**
+   (bouton « Partager le lien ») : ton ami ouvre le lien et rejoint directement.
+   Sinon, il va dans « Duel en ligne » → « Rejoindre avec un code » et tape le code.
+4. La partie démarre toute seule quand vous êtes 2 : **10 questions, vous répondez
+   en même temps** sur vos appareils respectifs. Les scores s'affichent en direct.
+5. À la fin : vainqueur, scores, et bouton **« Revanche »** (nouveau code à partager).
+6. Si quelqu'un se déconnecte, il a **25 secondes pour revenir** (une seule fois),
+   sinon il perd le duel par forfait.
+
+---
+
 ## Proposer une question depuis l'appli (le plus simple)
 
 1. Sur l'accueil, clique sur **« Proposer une question »**.

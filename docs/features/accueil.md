@@ -10,8 +10,11 @@ passe dans une popin — aucun défilement sur l'accueil.**
 - Barre utilisateur (`UserBar`) : profil, badges, tuto, stats, paramètres, déconnexion.
 - Logo VQuizz (image fournie par le client, `public/logo-vquizz.png` ; variante lettres
   bleu nuit `public/logo-vquizz-clair.png` affichée en mode clair).
-- 4 grandes tuiles de mode (`ModeTabs`) : Solo, Duel en ligne (désactivé, « à venir »),
-  Rogue Quizz, Quizz du jour (pastille série). Un clic appelle `openMode` (mode + popin).
+- 4 grandes tuiles de mode (`ModeTabs`) : Solo, **Duel en ligne** (ouvre l'écran
+  `duel-en-ligne`, feature `src/features/duel-online/` — voir `docs/features/duel-en-ligne.md`),
+  Rogue Quizz, Quizz du jour (pastille série). Un clic appelle `openMode` (mode + popin),
+  sauf la tuile Duel en ligne qui appelle `onDuelEnLigne` (navigation). Le duel local
+  sur le même appareil reste désactivé (décision atelier visuel).
 - Popin **Solo** (`ThemePickerModal`) : carrousel des thèmes en boucle infinie
   (`ThemeCarousel` + `useCarousel`, 5 copies de la liste, recalage invisible), **la carte
   au centre est le thème choisi** ; bouton « Thème aléatoire » qui fait tourner le

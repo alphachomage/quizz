@@ -142,7 +142,8 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   **1 Mo pour `/api/kv/*`** (l'historique `voltquiz_parties` — 500 parties avec
   détail — dépasse 64 Ko).
 - `durable-objects/DuelRoom.ts` + `duel-engine.ts` + `duel-types.ts` : **duel en
-  ligne (V2 phase 1 — serveur opérationnel, UI cliente en phase 2)**. Répartition
+  ligne (V2 — serveur et UI livrés, phases 1-2 ; amis/défis phase 3, historique et
+  classements phase 4, matchmaking phase 5)**. Répartition
   des rôles : **KV ROOMS** = config de la room + découverte (créée par
   `POST /api/room` avec config validée, TTL 1 h) ; **Durable Object** = état live
   autoritaire (machine à états `duel-engine.ts`, module pur testé sans workerd),

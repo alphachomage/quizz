@@ -149,6 +149,7 @@ npx wrangler deploy --dry-run   # valide worker.ts + wrangler.toml sans déploye
 | Mobile (Capacitor)                                              | `docs/mobile.md`         |
 | Sons, vibrations, partage                                       | `docs/sons-partage.md`   |
 | Dashboard admin                                                 | `docs/features/admin.md` |
+| Duel en ligne (UI, tirage, protocole, invitation `?duel=`)       | `docs/features/duel-en-ligne.md` |
 | Écrans détaillés                                                | `docs/features/`         |
 
 Le client n'est pas développeur : `README.md` (racine) reste le guide pas à pas.

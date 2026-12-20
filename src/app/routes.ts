@@ -13,4 +13,5 @@ export const ROUTES = {
   game: lazy(() => import('@features/game/Game.jsx')),
   result: lazy(() => import('@features/results/Results.jsx')),
   stats: lazy(() => import('@features/stats/Stats.jsx')),
+  duelOnline: lazy(() => import('@features/duel-online/DuelOnline.jsx')),
 };

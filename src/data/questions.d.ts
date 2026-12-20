@@ -10,4 +10,7 @@ declare module '*/theme-manifest.js' {
     icone: string;
     couleur: string;
   }>;
+  /** Hash du corpus servi (généré) : envoyé au serveur dans le 'pret' du duel pour
+   * garantir que les 2 clients tirent depuis le MÊME corpus. */
+  export const CORPUS_VERSION: string;
 }

@@ -132,6 +132,7 @@ révoqué à la déconnexion côté client et à la reconnexion côté serveur),
 ~5-10 Mo (cache local). La synchro serveur est best-effort : en cas de conflit
 multi-appareils, le dernier écrivain gagne côté serveur et `preloadFromServer()` écrase
 le local au démarrage suivant (sauf clé en file d'attente `voltquiz_pending_writes`).
-Le duel en ligne (V2) a son serveur arbitre opérationnel (phase 1) mais pas encore
-d'UI cliente (phase 2) ; le rate limiting reste en mémoire par isolate (contournable
+Le duel en ligne (V2) a son serveur arbitre et son UI (phases 1-2 livrées) ;
+restent les amis/défis (phase 3), l'historique et les classements (phase 4) et le
+matchmaking (phase 5). Le rate limiting reste en mémoire par isolate (contournable
 par changement d'IP, acceptable pour un POC).

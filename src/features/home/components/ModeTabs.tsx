@@ -16,16 +16,17 @@ interface ModeTile {
 
 const MODES: ModeTile[] = [
   { id: 'solo', icone: 'timer', nom: 'Solo' },
-  { id: 'duel', icone: 'swords', nom: 'Duel en ligne', badge: 'à venir' },
+  { id: 'duel', icone: 'swords', nom: 'Duel en ligne' },
   { id: 'rogue', icone: 'gem', nom: 'Rogue Quizz' },
   { id: 'quotidien', icone: 'calendar', nom: 'Quizz du jour', streak: true },
 ];
 
 interface ModeTabsProps {
   a: HomeState;
+  onDuelEnLigne: () => void;
 }
 
-export default function ModeTabs({ a }: ModeTabsProps): ReactElement {
+export default function ModeTabs({ a, onDuelEnLigne }: ModeTabsProps): ReactElement {
   const { dailyStreak, openMode } = a;
   return (
     <nav className="modes-tabs" aria-label="Modes de jeu">
@@ -33,9 +34,10 @@ export default function ModeTabs({ a }: ModeTabsProps): ReactElement {
         <button
           key={m.id}
           className="mode-tab"
-          disabled={m.id === 'duel'} // le duel en ligne arrive plus tard
-          title={m.id === 'duel' ? 'Mode en ligne à venir' : undefined}
-          onClick={() => openMode(m.id)}
+          // La tuile « Duel en ligne » ouvre l'écran du duel EN LIGNE (feature
+          // duel-online). Le duel LOCAL sur le même appareil reste désactivé
+          // (décision de l'atelier visuel) : openMode('duel') n'est jamais appelé.
+          onClick={() => (m.id === 'duel' ? onDuelEnLigne() : openMode(m.id))}
         >
           <Icon nom={m.icone} taille={48} />
           <span className="mode-tab-nom">{m.nom}</span>

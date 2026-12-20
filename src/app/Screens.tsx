@@ -76,8 +76,17 @@ export default function Screens({
             onLeaderboard={() => nav.navigateTo('classement')}
             onStats={() => nav.navigateTo('stats')}
             onBadges={() => nav.navigateTo('badges')}
+            onDuelEnLigne={() => nav.navigateTo('duel-en-ligne')}
             onChangePrefs={changerPrefs}
             onTutorial={() => setTutoOuvert(true)}
+          />
+        )}
+        {nav.screen === 'duel-en-ligne' && (
+          <ROUTES.duelOnline
+            pseudo={session.pseudo}
+            isGuest={isGuest}
+            themes={themes}
+            onHome={() => nav.navigateTo('accueil')}
           />
         )}
         {nav.screen === 'classement' && (
