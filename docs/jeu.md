@@ -42,7 +42,7 @@ Constantes dans `src/lib/scoring.ts` (`ROGUE_MAX`, `ROGUE_VIES_DEPART`, `ROGUE_S
 - **Tutoriel** : affiché une seule fois (popin `ModeConfirmModal`), ensuite la tuile
   lance directement la run. Le tutoriel général est dans `src/features/tutorial/`.
 
-## Duel en ligne (V2 — serveur arbitre + UI, phases 1-2 livrées)
+## Duel en ligne (V2 — serveur arbitre + UI + amis/défis, phases 1-3 livrées)
 
 Règles validées par le client. Le **serveur fait foi** (arbitre) : détails dans
 `docs/stockage-d1.md` (architecture KV/DO/D1) et `docs/securite.md` (anti-triche).
@@ -76,6 +76,11 @@ Règles validées par le client. Le **serveur fait foi** (arbitre) : détails da
   inconnu, **ELO** — `api/elo.ts`, initial 1000, K = 32, appliqué en fin de duel).
 - **Comptes** : compte connecté requis (session Bearer) ; les invités ne peuvent pas
   dueler en ligne. Le duel local 1v1 sur le même appareil est inchangé.
+- **Amis & défis** (phase 3) : ajout par pseudo ou code ami `VQ-XXXXXX`, demande à
+  accepter (auto-acceptation si demande réciproque) ; un **défi** n'est envoyable
+  qu'à un ami accepté, notifié dans l'app (badge accueil + écran Amis + lobby duel),
+  expire après **24 h** sans réponse, annulable par le créateur ; accepter rejoint
+  la room créée à l'envoi. Duels entre amis = type `amical`, **hors ELO**.
 - **Code** : `durable-objects/duel-engine.ts` (machine à états, module pur testé sans
   workerd), `duel-types.ts` (types/constantes/validations), `DuelRoom.ts`
   (persistance + WebSocket + alarms + persistance D1 en fin de duel).

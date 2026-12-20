@@ -26,8 +26,8 @@ serveur dans `docs/stockage-d1.md`, anti-triche dans `docs/securite.md`.
 | `DuelOnline.tsx` | Coquille : gates (invité, hors-ligne) + aiguillage par phase |
 | `useDuelEnLigne.ts` | Hook : WebSocket (`apiDuelSocket`), `sync` à l'ouverture, tirage asynchrone, 1 reconnexion auto (1,5 s), timer d'affichage (tick 200 ms) |
 | `duelReducer.ts` | **Module pur** : machine à états client (phases lobby/connexion/attente/initialisation/partie/resultat/erreur), selectors `adversaireDe` / `tempsRestantCourant` |
-| `components/LobbyDuel.tsx` | Créer (thème+niveau ou aléatoire) / rejoindre par code ; erreur inline |
-| `components/SalleAttente.tsx` | Code à copier, lien d'invitation à partager (`shareNative`), joueurs présents |
+| `components/LobbyDuel.tsx` | Créer (thème+niveau ou aléatoire) / rejoindre par code ; **défis reçus** des amis (accepter -> rejoint la room) ; erreur inline |
+| `components/SalleAttente.tsx` | Code à copier, lien d'invitation à partager (`shareNative`), joueurs présents ; **variante défi** (`defiId`) : surveille la réponse de l'ami (poll 4 s), annulation à la sortie |
 | `components/PartieDuel.tsx` | Question, réponses A-D, minuteur synchronisé serveur, scores live, progression adverse, feedback de manche, bannières déconnexion |
 | `components/ResultatDuel.tsx` | Vainqueur, scores, delta ELO (duels classés), revanche (nouveau code) |
 | `src/styles/duel-en-ligne.css` | Styles (tokens uniquement, importé avant `contraste.css`) |
@@ -52,6 +52,33 @@ même graine + config + corpus = mêmes questions sur les 2 clients. Points crit
 Protocole WebSocket : miroir client dans `src/lib/duelProtocol.ts` (source de
 vérité : `durable-objects/duel-types.ts` + `DuelRoom.ts`).
 
+## Amis & défis (phase 3)
+
+- **Écran « Amis »** (`src/features/amis/`, bouton « Amis » de l'accueil avec
+  **badge** demandes + défis reçus, poll 30 s via `src/shared/hooks/useBadgeAmis.ts`) :
+  défis reçus (accepter/rejeter), demandes d'ami reçues/envoyées, liste d'amis
+  avec **Défier** (thème+niveau ou aléatoire) et Retirer, ajout par **pseudo** ou
+  par **code ami** `VQ-XXXXXX` (le sien est affiché à copier/partager).
+  Gates identiques au duel (compte requis, mode `d1`).
+- **Routes serveur** : `api/amis.ts` (`/api/amis`, `/moi`, `/recherche`, `/demande`,
+  `/reponse`, `/retirer`) et `api/defis.ts` (`/api/defis`, `/<id>`,
+  `/<id>/accepter|refuser|annuler`). Pseudos **normalisés** partout ; réponse à
+  une demande réservée au **destinataire** ; **auto-acceptation** si une demande
+  réciproque est en attente ; une ancienne demande refusée redevient une nouvelle
+  demande (même ligne). Défi : amitié **acceptée** requise (403 sinon),
+  room KV créée **à l'envoi** via `creerRoomKV` (factorisé de `api/room.ts`,
+  TTL 25 h pour couvrir les 24 h du défi), type **`amical` forcé** (hors ELO),
+  expiration **paresseuse** à 24 h.
+- **Navigation** : `navigateToDuel({ roomId, defiId })` (`src/app/useNavigation.ts`,
+  type `ContexteDuel` dans `src/lib/duelProtocol.ts` — lib/ car les features ne
+  peuvent pas importer app/, règle R4) : `DuelOnline` rejoint la room
+  automatiquement au montage ; le créateur attend dans le salon (variante `defiId`
+  de `SalleAttente` : poll `GET /api/defis/<id>` toutes les 4 s — refus/expiré/
+  annulé -> message + retour lobby ; accepté -> le WebSocket enchaîne) ; quitter
+  le salon annule le défi côté serveur. Côté destinataire, accepter un défi
+  (écran Amis ou section « Défis reçus » du lobby) rejoint directement la room.
+- Styles : `src/styles/amis.css` (importé avant `contraste.css`).
+
 ## Persistance et progression
 
 - Le résultat est persisté **côté serveur** (table `duels`, écrite par le Durable
@@ -69,5 +96,12 @@ vérité : `durable-objects/duel-types.ts` + `DuelRoom.ts`).
 - `tests/unit/features/duelReducer.test.ts` : cycle de vie complet du reducer.
 - `tests/unit/features/duel-online.test.tsx` : parcours composant complet avec faux
   WebSocket (lobby → salon → pret → partie → réponse → victoire) + gates.
+- Phase 3 : `tests/unit/worker/api-amis-defis.test.ts` (17 tests : cycle demande/
+  refus/acceptation, auto-accept réciproque, code ami, destinataire seul, défis
+  entre amis, expiration 24 h, tiers interdits), `tests/unit/features/amis.test.tsx`
+  (écran Amis, API mockée), `tests/unit/shared/useBadgeAmis.test.tsx`.
 - Vérification E2E réelle (dev workerd) : 2 clients avec le vrai `tirageDuel` et le
   vrai corpus → serveur accepte les 2 propositions, en aléatoire et en thème+niveau.
+  Phase 3 : chaîne complète 3 comptes → demande → acceptation → défi → acceptation
+  → duel WebSocket démarré dans la room du défi (20 contrôles OK), plus refus,
+  annulation et interdictions de tiers.

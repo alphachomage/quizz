@@ -99,6 +99,27 @@ dédiée, fonctionne même **sans internet**.
 
 ---
 
+## Ajouter des amis et les défier (notification dans l'appli)
+
+1. Sur l'accueil, clique sur **« Amis »** (bouton avec un badge rouge quand
+   quelqu'un t'a envoyé une demande ou un défi).
+2. **Ajouter un ami** : recherche son **pseudo** (bouton « Rechercher » puis
+   « Envoyer une demande »), ou utilise son **code ami** (format `VQ-XXXXXX`,
+   visible dans son écran Amis, bouton « Copier »). Ton propre code ami est
+   affiché en bas de l'écran pour le partager.
+3. L'ami **accepte** ta demande dans son écran Amis (section « Demandes d'ami »).
+4. **Défier un ami** : dans « Mes amis », bouton **« Défier »** -> choisis
+   « Aléatoire » ou un thème + niveau, puis « Envoyer le défi ». Tu arrives dans
+   le salon du duel en attendant sa réponse.
+5. L'ami voit le défi dans son écran Amis (ou dans le lobby « Duel en ligne »,
+   section « Défis reçus ») et clique **« Accepter »** : vous êtes réunis dans le
+   même duel, la partie démarre toute seule. Un défi expire après **24 h** sans
+   réponse ; tu peux l'**annuler** en quittant le salon.
+6. Les duels entre amis sont **hors classement ELO** (réservé aux duels classés
+   contre des inconnus, à venir).
+
+---
+
 ## Proposer une question depuis l'appli (le plus simple)
 
 1. Sur l'accueil, clique sur **« Proposer une question »**.

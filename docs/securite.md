@@ -92,6 +92,15 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
   défaut) : PBKDF2 100 000 itérations SHA-256 (plafond dur de WebCrypto dans Workers,
   `hash_version = 2`, table `comptes`).
   En mode `?stockage=local` : SHA-256 salé local (`src/lib/accounts.ts`).
+- **Amis & défis (V2 phase 3, `api/amis.ts` + `api/defis.ts`)** : session requise
+  sur toutes les routes ; pseudos **normalisés** (jointures sur `pseudo_normalise`) ;
+  la réponse à une demande d'ami est réservée au **destinataire** (403 sinon) et à
+  une demande `en_attente` (409 si déjà traitée) ; le retrait supprime la paire dans
+  les deux sens ; un défi exige une amitié **acceptée** (403 sinon), sa lecture et
+  ses actions sont réservées aux **participants** (403 pour un tiers), et
+  accepter/refuser est réservé au destinataire, annuler au créateur. La config du
+  duel d'un défi passe par la même validation `lireConfigDuel` que les rooms, avec
+  le type **forcé `amical`** côté serveur (jamais celui du body).
 
 ## Données externes (client)
 
@@ -132,7 +141,10 @@ révoqué à la déconnexion côté client et à la reconnexion côté serveur),
 ~5-10 Mo (cache local). La synchro serveur est best-effort : en cas de conflit
 multi-appareils, le dernier écrivain gagne côté serveur et `preloadFromServer()` écrase
 le local au démarrage suivant (sauf clé en file d'attente `voltquiz_pending_writes`).
-Le duel en ligne (V2) a son serveur arbitre et son UI (phases 1-2 livrées) ;
-restent les amis/défis (phase 3), l'historique et les classements (phase 4) et le
-matchmaking (phase 5). Le rate limiting reste en mémoire par isolate (contournable
+Le duel en ligne (V2) a son serveur arbitre, son UI et les amis/défis
+(phases 1-3 livrées) ; restent l'historique et les classements (phase 4) et le
+matchmaking (phase 5). Limite propre aux amis : la recherche par pseudo révèle
+l'existence d'un compte (et son ELO) à tout joueur connecté — acceptable pour un
+jeu entre connaissances, à revoir si l'appli s'ouvre au grand public. Le rate
+limiting reste en mémoire par isolate (contournable
 par changement d'IP, acceptable pour un POC).

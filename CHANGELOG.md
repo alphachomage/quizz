@@ -5,6 +5,29 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Ajouté (duel en ligne, phase 3/5 : amis et défis)
+- **Écran « Amis »** (`src/features/amis/`) : bouton « Amis » sur l'accueil avec
+  **badge de notification** (demandes d'ami + défis reçus, poll 30 s,
+  `src/shared/hooks/useBadgeAmis.ts`) ; sections défis reçus (accepter/rejeter),
+  demandes reçues/envoyées, liste d'amis avec **Défier** (thème+niveau ou
+  aléatoire) et Retirer, ajout par **pseudo** ou **code ami `VQ-XXXXXX`**
+  (le sien affiché à copier). Gates : compte requis, mode `d1`.
+- **Routes serveur** `api/amis.ts` + `api/defis.ts` (câblées dans `worker-api.ts`) :
+  pseudos normalisés, réponse réservée au destinataire, **auto-acceptation** des
+  demandes réciproques, amitié acceptée requise pour défier (403), room KV créée
+  **à l'envoi du défi** (`creerRoomKV` factorisé de `api/room.ts`, TTL 25 h),
+  type `amical` forcé (hors ELO), **expiration paresseuse à 24 h**.
+- **Défi → duel** : `navigateToDuel({ roomId, defiId })` (type `ContexteDuel` dans
+  `src/lib/duelProtocol.ts`) fait rejoindre la room automatiquement par
+  `DuelOnline` ; le salon d'attente surveille la réponse de l'ami (poll 4 s,
+  refus/expiré/annulé -> message + retour lobby) et annule le défi à la sortie ;
+  le lobby du duel liste les **défis reçus** (accepter -> rejoint la room).
+- Tests : 17 tests worker (`api-amis-defis.test.ts`), 7 tests composant écran Amis,
+  3 tests du badge ; **E2E réel** : chaîne complète 3 comptes → demande →
+  acceptation → défi → duel WebSocket démarré dans la room du défi (20 contrôles
+  OK) + refus/annulation/tiers interdits. 409 tests au total, couverture au-dessus
+  des seuils.
+
 ### Ajouté (duel en ligne, phase 2/5 : interface joueur)
 - **Écran « Duel en ligne »** (`src/features/duel-online/`) : lobby (créer un duel
   à thème+niveau ou aléatoire, rejoindre par code), salon d'attente avec code à
