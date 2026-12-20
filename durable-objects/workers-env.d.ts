@@ -52,10 +52,18 @@ interface DurableObjectState {
   readonly id: DurableObjectId;
   storage: DurableObjectStorage;
   acceptWebSocket(ws: WebSocket): void;
+  /** Sockets actifs (API hibernation) : permet de diffuser sans liste en mémoire. */
+  getWebSockets(): WebSocket[];
+  /** Initialisation exclusive du constructeur (chargement de l'état persisté). */
+  blockConcurrencyWhile(callback: () => Promise<void>): Promise<void>;
 }
 interface DurableObjectStorage {
   get<T = unknown>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;
+  /** Alarme unique du DO (réveil garanti, survit à l'hibernation). Une seule à la
+   * fois : DuelRoom gère une file de minuteurs et réarme sur la plus proche. */
+  setAlarm(scheduledTime: number): Promise<void>;
+  deleteAlarm(): Promise<void>;
 }
 
 /** Contexte d'exécution passé en 3e argument du handler fetch du Worker. */
@@ -81,6 +89,12 @@ interface ResponseInit {
 /** Comparaison en temps constant (anti-oracle de timing, spécifique workerd). */
 interface SubtleCrypto {
   timingSafeEqual(a: BufferSource, b: BufferSource): boolean;
+}
+/** Pièce jointe d'un socket hiberné (DuelRoom y stocke le pseudo du joueur) :
+ * survit à l'hibernation du DO, contrairement à une Map en mémoire. */
+interface WebSocket {
+  serializeAttachment(value: unknown): void;
+  deserializeAttachment(): unknown;
 }
 
 /** Bindings + variables d'environnement du Worker (définis dans wrangler.toml). */

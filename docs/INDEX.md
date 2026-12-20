@@ -7,15 +7,15 @@ Chiffres du corpus : toujours `npm run count:questions`, jamais un nombre en dur
 | Thème | Fichier | Quand le lire | Contenu (chemins clés) |
 |---|---|---|---|
 | Stack & archi | `docs/stack.md` | toucher à la structure src/ | arborescence réelle, règles R1-R10, alias `@*` |
-| Règles du jeu | `docs/jeu.md` | modifier scoring/modes/tirage | `lib/scoring.ts`, `lib/draw.ts`, `features/game/` |
+| Règles du jeu | `docs/jeu.md` | modifier scoring/modes/tirage | `lib/scoring.ts`, `lib/draw.ts`, `features/game/` ; duel en ligne : `durable-objects/duel-engine.ts` |
 | Design | `docs/design.md` | toucher au CSS/UI, ajouter une interaction | palette 60-30-10 sobre (`styles/tokens.css`), 14 couleurs de thèmes, a11y, animations et feedback |
 | Questions | `docs/questions.md` | ajouter/modifier des questions | format JSON (clés FR), `content/` (JSON, ids stables), IndexedDB + repli chunks lazy, similarité, admin, `npm run count:questions` |
 | Ajouter questions/thèmes | `docs/ajouter-questions.md` | enrichir le corpus | guide pas à pas : dépôt dans `content/inbox/`, `npm run questions:import`, règles qualité, dette (`content/qualite-dette.json`, `npm run questions:lint`), couleurs/icônes autorisées, checklist |
 | Comptes | `docs/comptes.md` | connexion, invité, modération | `lib/accounts.ts`, hash SHA-256 salé, reset URL |
 | Progression | `docs/progression.md` | XP/badges/titres/classement/stats | `lib/xp.ts`, 30 badges, 50 titres, historique 500 parties |
 | Sons & partage | `docs/sons-partage.md` | audio, vibrations, partage | `lib/sounds.ts`, `lib/share.ts`, `results/useShare.ts` |
-| Sécurité | `docs/securite.md` | worker.ts, données externes | CSP report-only, CORS, 64 Ko, 429, hash timing-safe, gate admin (`comptes.admin`), WebSocket 101 |
-| Stockage D1 | `docs/stockage-d1.md` | persistance, base serveur par défaut | `lib/storage.ts` (STORAGE_KEYS + mode d1), `lib/repositories.ts`, `lib/api.ts`, tables (sync_client, comptes, parties, records, xp, soumissions), migrations, `/api/*`, décision mobile |
+| Sécurité | `docs/securite.md` | worker.ts, données externes | CSP report-only, CORS, 64 Ko, 429, hash timing-safe, gate admin (`comptes.admin`), WebSocket 101, arbitre serveur du duel |
+| Stockage D1 | `docs/stockage-d1.md` | persistance, base serveur par défaut | `lib/storage.ts` (STORAGE_KEYS + mode d1), `lib/repositories.ts`, `lib/api.ts`, tables (sync_client, comptes, sessions, parties, records, xp, soumissions, duels, amis, defis), migrations, `/api/*`, décision mobile |
 | Déploiement | `docs/deploiement.md` | publier | 4 environnements (dev 5173 / preview 4173 / deploy:preview / deploy), déploiement auto Cloudflare depuis `main` (Workers Builds, sans GitHub Action) |
 | Tests | `docs/tests.md` | ajouter un test | arborescence tests/, commandes par feature, couverture à seuils (ratchet) |
 | Méthodologie | `docs/methodologie.md` | git, review, subagents | branches + worktrees, brief type des sous-agents, format des commits, checklist de merge, leçons de l'audit (`scripts/check-repo.mjs`) |

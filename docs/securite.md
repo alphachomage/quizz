@@ -74,6 +74,19 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
   `x-voltquiz-pseudo` sur la requête forwardée au DO ; `DuelRoom` ne lit jamais la
   query string (`?pseudo=` est ignoré) et les messages WebSocket sont attribués au
   pseudo de la connexion, pas à un champ du message — pas d'usurpation d'identité.
+- **Duel en ligne : arbitre serveur (anti-triche)** (`durable-objects/DuelRoom.ts` +
+  `duel-engine.ts`, règles dans `docs/jeu.md`) : les 2 clients proposent leur tirage
+  (graine serveur commune) ; le serveur **compare les 2 propositions** (même version
+  de corpus + tirages identiques, sinon duel annulé — tricher sa proposition fait
+  annuler, jamais gagner) et diffuse le set retenu **sans la bonne réponse**. Chaque
+  réponse est **vérifiée et scorée côté serveur** (`pointsFor` partagé avec le
+  client), avec un **temps mesuré par le serveur** (jamais déclaré par le client).
+  Forme des questions validée (`validerQuestionsDuel` : 10 questions, réponses bornées,
+  index de bonne réponse dans les bornes) et **plafond de 64 Ko par message**
+  WebSocket entrant. Protocole : le client envoie `sync` à l'ouverture (aucun envoi
+  serveur pendant le handshake, un message parti trop tôt peut être perdu) ; la
+  création du moteur de room est sérialisée par `blockConcurrencyWhile` (2 upgrades
+  simultanés ne doivent pas écraser l'enregistrement de l'autre joueur).
 - **Hash timing-safe** : comparaison des hash en temps constant
   (`crypto.subtle.timingSafeEqual` dans `hashEgaux`). Mots de passe serveur (mode `d1`,
   défaut) : PBKDF2 100 000 itérations SHA-256 (plafond dur de WebCrypto dans Workers,
@@ -119,13 +132,6 @@ révoqué à la déconnexion côté client et à la reconnexion côté serveur),
 ~5-10 Mo (cache local). La synchro serveur est best-effort : en cas de conflit
 multi-appareils, le dernier écrivain gagne côté serveur et `preloadFromServer()` écrase
 le local au démarrage suivant (sauf clé en file d'attente `voltquiz_pending_writes`).
-Le duel en ligne (rooms KV + DO) est préparé côté serveur mais sans UI cliente pour
-l'instant. Rate limiting en mémoire par isolate (contournable par changement d'IP, acceptable
-pour un POC).
-révoqué à la déconnexion côté client et à la reconnexion côté serveur), localStorage
-~5-10 Mo (cache local). La synchro serveur est best-effort : en cas de conflit
-multi-appareils, le dernier écrivain gagne côté serveur et `preloadFromServer()` écrase
-le local au démarrage suivant (sauf clé en file d'attente `voltquiz_pending_writes`).
-Le duel en ligne (rooms KV + DO) est préparé côté serveur mais sans UI cliente pour
-l'instant. Rate limiting en mémoire par isolate (contournable par changement d'IP, acceptable
-pour un POC).
+Le duel en ligne (V2) a son serveur arbitre opérationnel (phase 1) mais pas encore
+d'UI cliente (phase 2) ; le rate limiting reste en mémoire par isolate (contournable
+par changement d'IP, acceptable pour un POC).

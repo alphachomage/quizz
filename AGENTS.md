@@ -17,7 +17,7 @@ sur Cloudflare Workers (`https://voltquiz.joris-leo81.workers.dev`). 4 modes : S
 Comptage réel des questions : `npm run count:questions`. Persistance : cache localStorage + base serveur **Cloudflare D1 par défaut**
 (mode `d1` par défaut, `?stockage=local` pour forcer le hors-ligne — voir `docs/stockage-d1.md`).
 Admin : `?admin=1` + flag `admin=1` sur le compte en D1 (`comptes.admin`, vérifié via `/api/admin/check` — `docs/features/admin.md`).
-Roadmap : V2 = duel en ligne (D1 + Durable Objects, préparés), V3 = mobile Capacitor.
+Roadmap : V2 = duel en ligne (serveur opérationnel — phase 1 ; UI, amis, classements, matchmaking — phases 2 à 5), V3 = mobile Capacitor.
 
 ## Avant de commencer (obligatoire, à chaque session)
 

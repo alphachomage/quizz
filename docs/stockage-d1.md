@@ -10,11 +10,14 @@ aucun composant ne touche au stockage directement.
 |---|---|---|---|
 | `sync_client` | **Miroir serveur des 17 clés localStorage**, namespacé par compte : la clé réelle est `<pseudo>:<cle>` (un client ne touche que son espace) | `cle TEXT PRIMARY KEY, valeur TEXT` (JSON) — blob store **volontaire** : ces données n'ont pas de schéma relationnel | Oui : auto via `storage.ts` (`/api/kv/*` + Bearer) |
 | `sessions` | Tokens de session Bearer (TTL 30 j, 1 par compte) | `token TEXT PK, pseudo, cree_le, expire_le` | Oui : émise par `/api/auth/*`, envoyée en header
-| `comptes` | Comptes serveur (auth PBKDF2 100 000 itérations — plafond WebCrypto Workers, hash `hash_version = 2`) | relationnelle, `pseudo_normalise UNIQUE` | Oui : `accounts.ts` → `/api/auth/*` |
+| `comptes` | Comptes serveur (auth PBKDF2 100 000 itérations — plafond WebCrypto Workers, hash `hash_version = 2`) ; colonnes `elo` (duels classés, défaut 1000) et `code_ami` (`VQ-XXXXXX`, migration 0005) | relationnelle, `pseudo_normalise UNIQUE` + index UNIQUE `code_ami` | Oui : `accounts.ts` → `/api/auth/*` |
 | `parties` | Historique serveur des parties (multi-appareils, futur classement global) | relationnelle + **colonne `pseudo` indexée** | Oui : `game-history.ts` → `/api/parties` |
 | `records` | Records serveur par mode × niveau × thème | `cle TEXT PRIMARY KEY` | Oui : `records.ts` → `/api/records` |
 | `xp` | XP serveur par compte × thème | `pseudo_theme TEXT PRIMARY KEY` | Oui : `xp.ts` → `/api/xp` |
 | `soumissions` | Questions proposées par les joueurs (modération admin cross-device) | relationnelle + index `etat`, `theme_id` | Oui : `submissions.ts` → `/api/soumissions` |
+| `duels` | Historique des duels en ligne (V2) : scores, vainqueur, détail JSON question par question, deltas ELO | relationnelle + index `joueur_a`, `joueur_b`, `statut` | Non : écrit par le Durable Object ; routes de lecture en phase 4 |
+| `amis` | Demandes d'amis et amitiés acceptées (V2 phase 3) | relationnelle + index UNIQUE `(demandeur, destinataire)`, index `(destinataire, statut)` | Non : phase 3 |
+| `defis` | Défis entre amis avec notification dans l'app (V2 phase 3) | relationnelle + index `(vers, statut)` | Non : phase 3 |
 
 La table `sync_client` s'appelait `kv` (nom opaque) : renommée par la migration
 `0002_sync_client.sql`. Ce n'est **pas** une base métier : c'est le sync brut du client.
@@ -117,6 +120,10 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   `parties.pseudo` + index corrigés + index soumissions.
   `migrations/0003_admin_flag.sql` : colonne `comptes.admin` (flag admin en base).
   `migrations/0004_sessions.sql` : table `sessions` (tokens Bearer).
+  `migrations/0005_duel_online.sql` : duel en ligne — tables `duels`, `amis`,
+  `defis` + colonnes `comptes.elo` (défaut 1000) et `comptes.code_ami` (backfill
+  aléatoire `VQ-XXXXXX`, index UNIQUE ; généré à l'inscription dans `api/auth.ts`
+  avec retry anti-collision).
   Appliquées en local ET en remote :
   `npx wrangler d1 migrations apply voltquiz --local` puis `--remote`.
 - `worker-api.ts` (routeur) + `api/` (sessions : `api/session.ts`) : **toutes les routes de données exigent `Authorization: Bearer <token>`**
@@ -126,16 +133,30 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   timing-safe, renvoie le token ; PBKDF2 factice si compte inconnu), `/api/parties`
   (GET `?pseudo=` sur colonne indexée, POST), `/api/records[/:cle]`,
   `/api/xp[/:pseudo/:themeId]`, `/api/soumissions` (POST session, GET admin `?etat=`),
-  `/api/admin/check` (admin requis, pseudo = token), `/api/room*` (KV, session),
-  `/api/duel/:room?token=` (WebSocket -> DO, token vérifié avant l'upgrade),
+  `/api/admin/check` (admin requis, pseudo = token), `/api/room*` (KV, session,
+  config de duel validée par `lireConfigDuel`),
+  `/api/duel/:room?token=` (WebSocket -> DO arbitre, token vérifié avant l'upgrade),
   `/api/ping|health` (ouverts), `/api/stats` (session), `/api/csp-report` (ouvert).
   Toutes : validation, `Cache-Control: no-store`, rate limit 30/min/IP + 5/min sur
   `/api/auth/*` (dans `worker.ts`). Plafond de body : 64 Ko en général,
   **1 Mo pour `/api/kv/*`** (l'historique `voltquiz_parties` — 500 parties avec
   détail — dépasse 64 Ko).
-- `durable-objects/DuelRoom.ts` : room de duel temps réel (présence + relais d'actions).
-  **Préparé mais pas encore branché côté UI** : le mode Duel reste 1v1 sur le même
-  appareil ; le duel en ligne (rooms KV + WebSocket DO) est la roadmap V2.
+- `durable-objects/DuelRoom.ts` + `duel-engine.ts` + `duel-types.ts` : **duel en
+  ligne (V2 phase 1 — serveur opérationnel, UI cliente en phase 2)**. Répartition
+  des rôles : **KV ROOMS** = config de la room + découverte (créée par
+  `POST /api/room` avec config validée, TTL 1 h) ; **Durable Object** = état live
+  autoritaire (machine à états `duel-engine.ts`, module pur testé sans workerd),
+  WebSocket `/api/duel/<room>`, minuteurs par alarms (file de minuteurs persistée,
+  l'unique alarm runtime étant réarmée sur l'échéance la plus proche) ;
+  **D1** = historique (table `duels`, insérée au départ du duel puis mise à jour à
+  la fin) + ELO des duels classés (`api/elo.ts`). Protocole WebSocket : le client
+  envoie `sync` à l'ouverture (réponse = état complet — aucun envoi serveur pendant
+  le handshake, un message parti trop tôt peut être perdu), puis `pret` (tirage
+  proposé), `reponse`, `abandon`, `ping`. Messages serveur : `bienvenue`,
+  `presence`, `initialisation`, `debut`, `question`, `progression`, `manche`,
+  `reconnexion`, `fin`, `annule`, `erreur`, `pong`. Règles : `docs/jeu.md`,
+  anti-triche : `docs/securite.md`. La création du moteur est sérialisée par
+  `blockConcurrencyWhile` (2 upgrades simultanés).
 
 **Testé en local** (dev workerd + D1 locale) : POST puis GET `/api/kv/<cle>` -> valeur
 persistée en D1 ; POST sans `value` -> 400.

@@ -5,6 +5,35 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Ajouté (duel en ligne, phase 1/5 : serveur arbitre)
+- **Moteur de duel en ligne** (`durable-objects/duel-engine.ts`, module pur testé sans
+  workerd) + Durable Object `DuelRoom.ts` réécrit en **arbitre autoritaire** : 10
+  questions en simultané, scoring serveur (`pointsFor` + bonus de série), minuteurs
+  par alarms (timeout de question, pause de manche, reconnexion de 25 s une fois),
+  forfait sur abandon volontaire ou 2e déconnexion.
+- **Anti-triche serveur** : graine commune, tirages des 2 clients comparés (sinon
+  annulation), set diffusé sans la bonne réponse, temps de réponse mesuré par le
+  serveur, pseudo imposé par le token, validation de forme des questions, plafond
+  64 Ko/message. Correctifs de concurrence trouvés par le test de bout en bout :
+  création du moteur sérialisée (`blockConcurrencyWhile`, 2 upgrades simultanés) et
+  protocole `sync` à l'ouverture (un message parti pendant le handshake peut être
+  perdu).
+- **Migration D1 `0005_duel_online.sql`** : tables `duels` (historique détaillé +
+  deltas ELO), `amis` et `defis` (phases 3/4) + colonnes `comptes.elo` (1000 par
+  défaut) et `comptes.code_ami` (`VQ-XXXXXX`, backfill SQL + génération à
+  l'inscription avec retry anti-collision).
+- **ELO des duels classés** (`api/elo.ts`, K = 32) appliqué en fin de duel par le DO
+  et persisté (`duels.elo_delta_a/b`, `comptes.elo`) ; les duels entre amis restent
+  hors ELO (décision client).
+- **Config de room validée** sur `POST /api/room` (type amical/classé, thème+niveau
+  ou aléatoire, format simultané) stockée en KV et lue par le DO à la 1re connexion.
+- **Vérifié de bout en bout sur le runtime local** (workerd + D1 locale + WebSocket
+  réels) : duel complet avec timeout serveur par alarm, forfait + ELO (+16/−16)
+  persistés en base, annulation sur tirages différents. 37 nouveaux tests
+  (357 au total), lint/typecheck/lint:arch verts.
+- Correctif préalable validé par le client : `src/data/theme-manifest.js` régénéré
+  (`CORPUS_VERSION` périmée sur `main`, bloquait le lint de toute nouvelle branche).
+
 ### Ajouté (animations de feedback)
 - **Corrigé : l'animation d'apparition `pop` était écrasée** par une autre animation du même nom dans `modes.css` (simple battement) : cartes, résultat, feedback et fenêtres n'apparaissaient plus en fondu. Celle de `modes.css` s'appelle désormais `pulse-bonne`.
 - Nouveau fichier `src/styles/feedback.css` : transition d'entrée à chaque changement d'écran ; question et réponses qui rejouent leur apparition à chaque question ; flash rouge autour de l'écran sur une erreur ; bonne réponse ratée qui clignote ; barre du minuteur qui tremble et message « Temps écoulé » quand le temps est fini ; puces score et série qui rebondissent à chaque gain ; puce des vies (Rogue Quizz) qui tremble en rouge sur une vie perdue ; boutons qui s'enfoncent au toucher ; barre d'XP qui se remplit en fin de partie.
