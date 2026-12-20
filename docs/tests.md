@@ -37,7 +37,12 @@ tests/
 ├── fixtures/questions.fixture.ts # makeQuestion/makeTheme/mulberry32 — JAMAIS les vrais fichiers
 ├── unit/lib/                     # scoring, draw, daily, similarity, accounts, suggestions, badges, titles, schema, repositories, storage-d1 (file d'attente D1)
 ├── unit/shared/                  # useStorage : snapshots stables (régression React #185)
-├── unit/worker/                  # api-kv : route /api/kv (D1 factice) — POST/GET/DELETE, plafonds body
+├── unit/worker/                  # routes API (D1/KV factices) : api-kv, api-auth-moderation,
+│                                 #   api-auth-codeami, api-classement, api-duel-pseudo,
+│                                 #   api-room-config, api-records-xp, api-admin-soumissions,
+│                                 #   api-questions-communautaires, api-elo + duel-engine
+│                                 #   (moteur de duel en ligne : machine à états complète,
+│                                 #   module pur testé sans workerd)
 ├── unit/features/                # game-draw, result-persist, stats-compute
 ├── integration/                  # game-solo, game-duel, game-rogue, game-daily, game-quit,
 │                                 # app-shell (parcours complet invité -> partie)

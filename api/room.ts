@@ -1,7 +1,11 @@
 /* global Env */
 // api/room.ts — rooms de duel éphémères (KV) et proxy WebSocket vers le Durable Object.
+// La room KV porte la CONFIG du duel (type, thème, niveau, mode de questions),
+// validée par lireConfigDuel (durable-objects/duel-types.ts) ; le Durable Object
+// la lit à la 1re connexion WebSocket pour initialiser le moteur de jeu.
 import { json, jsonError, readBody } from './http.js';
 import { exigerSession, sessionValideParToken } from './session.js';
+import { lireConfigDuel } from '../durable-objects/duel-types.js';
 
 // --- Rooms de duel éphémères (KV) — session requise ---
 export async function routeRoom(
@@ -14,12 +18,16 @@ export async function routeRoom(
   const s = await exigerSession(request, env);
   if (s instanceof Response) return s;
   if (request.method === 'POST' && !segment) {
+    // Config du duel validée côté serveur (jamais de confiance au body brut).
+    const config = lireConfigDuel(await readBody(request));
+    if (typeof config === 'string') return jsonError(config, 400);
     const id = crypto.randomUUID().slice(0, 8);
     await env.ROOMS.put(
       `room:${id}`,
       JSON.stringify({
         id,
         createur: s.pseudo, // compte du token
+        config,
         createdAt: new Date().toISOString(),
       }),
       {
@@ -29,6 +37,7 @@ export async function routeRoom(
     return json({
       ok: true,
       id,
+      config,
     });
   }
   if (request.method === 'POST' && segment === 'rejoindre') {
@@ -66,6 +75,8 @@ export async function routeDuel(request: Request, env: Env, url: URL): Promise<R
   const id = env.DUEL_ROOMS.idFromName(roomId);
   const headers = new Headers(request.headers);
   headers.set('x-voltquiz-pseudo', pseudo);
+  // Id de room explicite pour le DO (repli si state.id.name est absent).
+  headers.set('x-voltquiz-room', roomId);
   const reqDo = new Request(request, { headers });
   return env.DUEL_ROOMS.get(id).fetch(reqDo);
 }

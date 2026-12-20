@@ -42,6 +42,44 @@ Constantes dans `src/lib/scoring.ts` (`ROGUE_MAX`, `ROGUE_VIES_DEPART`, `ROGUE_S
 - **Tutoriel** : affiché une seule fois (popin `ModeConfirmModal`), ensuite la tuile
   lance directement la run. Le tutoriel général est dans `src/features/tutorial/`.
 
+## Duel en ligne (V2 — phase 1 : serveur arbitre, UI en phase 2)
+
+Règles validées par le client. Le **serveur fait foi** (arbitre) : détails dans
+`docs/stockage-d1.md` (architecture KV/DO/D1) et `docs/securite.md` (anti-triche).
+
+- **Format** : 10 questions (`DUEL_QUESTIONS_EN_LIGNE` dans
+  `durable-objects/duel-types.ts`), jouées en **simultané** — les 2 joueurs
+  répondent aux mêmes questions en même temps sur leur propre appareil. Les formats
+  « tour par tour » et « asynchrone » sont prévus (colonne `duels.format`) mais pas
+  encore actifs (`lireConfigDuel` les refuse).
+- **Questions** : au choix du créateur — thème + niveau précis, ou tirage aléatoire
+  tous thèmes (`modeQuestions` = 'theme' | 'aleatoire'). Le matchmaking (phase 5)
+  utilisera l'aléatoire.
+- **Synchronisation** : graine serveur commune ; chaque client tire la série depuis
+  son corpus local et propose son tirage ; le serveur compare les 2 propositions et
+  diffuse le set retenu SANS la bonne réponse (versions de corpus différentes ou
+  tirages différents -> duel annulé). Délai d'initialisation de 60 s
+  (`INITIALISATION_MS`) pour recevoir les 2 tirages : au-delà, le joueur prêt gagne
+  par forfait (un joueur connecté mais idle ne bloque pas la room).
+- **Score** : calculé par le SERVEUR — `pointsFor` (formule partagée
+  `src/lib/scoring.ts`) + bonus de série plafonné à +10 (`STREAK_BONUS_MAX`). Pas de
+  x2 de manche en duel en ligne. Temps de réponse mesuré par le serveur.
+- **Timer** : 10 s par question (+3 s si « dur », `dureePourNiveau`), géré par les
+  alarms du Durable Object ; pause de 2,5 s (`PAUSE_ENTRE_QUESTIONS_MS`) entre les
+  questions pour le feedback de manche.
+- **Déconnexion** : 1 reconnexion de 25 s par joueur et par duel (`RECONNEXION_MS`) ;
+  2e déconnexion ou délai expiré = **forfait** (l'adversaire gagne). Abandon
+  volontaire = forfait immédiat. En salle d'attente, une déconnexion retire
+  simplement le joueur.
+- **Types** : `amical` (entre amis ou par code, **hors ELO** — victoires/défaites +
+  historique détaillé des points par question) et `classe` (matchmaking contre un
+  inconnu, **ELO** — `api/elo.ts`, initial 1000, K = 32, appliqué en fin de duel).
+- **Comptes** : compte connecté requis (session Bearer) ; les invités ne peuvent pas
+  dueler en ligne. Le duel local 1v1 sur le même appareil est inchangé.
+- **Code** : `durable-objects/duel-engine.ts` (machine à états, module pur testé sans
+  workerd), `duel-types.ts` (types/constantes/validations), `DuelRoom.ts`
+  (persistance + WebSocket + alarms + persistance D1 en fin de duel).
+
 ## Minuteur, score, manches
 
 - `SECONDS_PER_QUESTION = 10` s. Le minuteur fait 1 setState/seconde (`useTimer.ts`),

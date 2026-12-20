@@ -4,7 +4,7 @@ import { trouverTermeBloque } from '../src/lib/moderation.js';
 import { json, jsonError, readBody } from './http.js';
 import { hashesEqual, pbkdf2 } from './crypto.js';
 import { creerSession } from './session.js';
-import { normalizePseudo } from './pseudo.js';
+import { genererCodeAmi, normalizePseudo } from './pseudo.js';
 
 // --- Auth : inscription / connexion (PBKDF2 côté serveur) ---
 const MAX_MDP = 72; // au-delà, 400 (évite un PBKDF2 sur un body énorme)
@@ -48,11 +48,23 @@ export async function routeAuth(
     const sel = crypto.randomUUID();
     const hash = await pbkdf2(password, sel);
     const now = new Date().toISOString();
-    await env.DB.prepare(
-      'INSERT INTO comptes (pseudo, pseudo_normalise, email, hash, sel, hash_version, cree_le, dernier_login) VALUES (?, ?, ?, ?, ?, 2, ?, ?)'
-    )
-      .bind(pseudo, n, body.email, hash, sel, now, now)
-      .run();
+    // Code ami (migration 0005) : généré à l'inscription. L'index UNIQUE sur
+    // code_ami peut provoquer une collision (rare) : on réessaie avec un nouveau
+    // code, 3 essais max avant d'échouer proprement.
+    let inscrit = false;
+    for (let essai = 0; essai < 3 && !inscrit; essai++) {
+      try {
+        await env.DB.prepare(
+          'INSERT INTO comptes (pseudo, pseudo_normalise, email, hash, sel, hash_version, code_ami, cree_le, dernier_login) VALUES (?, ?, ?, ?, ?, 2, ?, ?, ?)'
+        )
+          .bind(pseudo, n, body.email, hash, sel, genererCodeAmi(), now, now)
+          .run();
+        inscrit = true;
+      } catch {
+        // Collision de code ami (ou erreur transitoire) : nouvel essai.
+      }
+    }
+    if (!inscrit) return jsonError('Inscription impossible pour le moment, réessaie.', 500);
     return json({
       ok: true,
       pseudo,
