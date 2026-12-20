@@ -8,6 +8,7 @@ import { apiCreerDefi, apiRetirerAmi, type Ami } from '@lib/api.js';
 import type { ContexteDuel } from '@lib/duelProtocol.js';
 import type { LevelId, Theme } from '@lib/types.js';
 import type { ExecuterAmis } from '../useAmis.js';
+import HistoriqueAmi from './HistoriqueAmi.jsx';
 
 interface SectionAmisProps {
   amis: Ami[];
@@ -24,6 +25,8 @@ export default function SectionAmis({
 }: SectionAmisProps): ReactElement {
   // Ami dont le formulaire de défi est ouvert (un seul à la fois).
   const [defiOuvert, setDefiOuvert] = useState<string | null>(null);
+  // Ami dont l'historique face à face est déplié (un seul à la fois).
+  const [historiqueOuvert, setHistoriqueOuvert] = useState<string | null>(null);
   const [modeQuestions, setModeQuestions] = useState<'theme' | 'aleatoire'>('aleatoire');
   const [themeId, setThemeId] = useState('');
   const [niveau, setNiveau] = useState<LevelId | ''>('');
@@ -80,11 +83,20 @@ export default function SectionAmis({
                 <button className="btn-principal" onClick={() => ouvrirDefi(ami.pseudo)}>
                   <Icon nom="swords" taille={16} /> Défier
                 </button>
+                <button
+                  className="btn-secondaire"
+                  onClick={() =>
+                    setHistoriqueOuvert(historiqueOuvert === ami.pseudo ? null : ami.pseudo)
+                  }
+                >
+                  <Icon nom="scroll" taille={16} /> Historique
+                </button>
                 <button className="btn-secondaire" onClick={() => void retirer(ami)}>
                   <Icon nom="trash" taille={16} /> Retirer
                 </button>
               </div>
             </div>
+            {historiqueOuvert === ami.pseudo && <HistoriqueAmi pseudo={ami.pseudo} />}
             {defiOuvert === ami.pseudo && (
               <div className="amis-defi-form">
                 <div className="duel-choix-mode" role="group" aria-label="Questions du défi">

@@ -11,6 +11,8 @@ import SectionDefis from './components/SectionDefis.jsx';
 import SectionDemandes from './components/SectionDemandes.jsx';
 import SectionAmis from './components/SectionAmis.jsx';
 import SectionAjout from './components/SectionAjout.jsx';
+import SectionDuelsRecents from './components/SectionDuelsRecents.jsx';
+import SectionClassementElo from './components/SectionClassementElo.jsx';
 
 export interface AmisProps {
   isGuest: boolean;
@@ -112,6 +114,8 @@ export default function Amis({ isGuest, themes, onHome, onDuel }: AmisProps): Re
             executer={amis.executer}
             onDuel={onDuel}
           />
+          <SectionDuelsRecents />
+          <SectionClassementElo />
           <SectionAjout moi={donnees.moi} executer={amis.executer} />
         </>
       )}

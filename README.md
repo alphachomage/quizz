@@ -117,6 +117,11 @@ dédiée, fonctionne même **sans internet**.
    réponse ; tu peux l'**annuler** en quittant le salon.
 6. Les duels entre amis sont **hors classement ELO** (réservé aux duels classés
    contre des inconnus, à venir).
+7. **Historique** : dans l'écran Amis, la section « Mes duels récents » liste tes
+   duels (victoire/défaite, scores) avec un bouton « Détail » (points question
+   par question) ; le bouton « Historique » sur un ami affiche votre face à face
+   (victoires/défaites/égalités). La section « Classement ELO » se bascule entre
+   « Global » et « Mes amis ».
 
 ---
 

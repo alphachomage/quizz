@@ -486,3 +486,86 @@ export const apiRefuserDefi = (id: string): Promise<ActionDefiResponse> =>
   appel(`/defis/${encodeURIComponent(id)}/refuser`, { method: 'POST', body: '{}' });
 export const apiAnnulerDefi = (id: string): Promise<ActionDefiResponse> =>
   appel(`/defis/${encodeURIComponent(id)}/annuler`, { method: 'POST', body: '{}' });
+
+// --- Historique des duels & classement ELO (V2 phase 4, routes api/duels.ts) ---
+// La table `duels` est écrite par le Durable Object ; ces routes sont en
+// LECTURE seule. Les résumés sont orientés « vu par moi » (adversaire, scores,
+// résultat, delta ELO pour moi). Le détail JSON (DetailDuel) contient les
+// questions et les réponses des 2 joueurs, points par question.
+
+/** Résumé d'un duel vu par le lecteur (miroir de resumeDuel, api/duels.ts). */
+export interface DuelResume {
+  id: string;
+  type: string;
+  themeId: string | null;
+  niveau: string | null;
+  statut: string;
+  adversaire: string;
+  adversaireAffiche: string;
+  scoreMoi: number;
+  scoreAdversaire: number;
+  resultat: 'victoire' | 'defaite' | 'egalite' | 'en_cours' | 'annule';
+  eloDelta: number | null;
+  creeLe: string;
+  termineLe: string | null;
+}
+
+/** Réponse d'un joueur à une question (miroir de ReponseJoueur, duel-types.ts). */
+export interface DetailReponse {
+  choix: number | null;
+  correct: boolean;
+  points: number;
+  tempsMs: number;
+}
+
+/** Détail persisté d'un duel (miroir de DetailDuel, duel-types.ts). */
+export interface DetailDuel {
+  questions: { id?: string; q: string; themeId?: string; niveau: string; bonne: number }[];
+  joueurs: {
+    pseudo: string;
+    pseudoAffiche: string;
+    score: number;
+    bonnes: number;
+    reponses: DetailReponse[];
+  }[];
+}
+
+export interface DuelsResponse {
+  ok: boolean;
+  duels: DuelResume[];
+}
+
+export interface DuelDetailResponse {
+  ok: boolean;
+  duel: DuelResume;
+  detail: DetailDuel | null;
+}
+
+export interface DuelsAmisResponse {
+  ok: boolean;
+  ami: { pseudo: string; pseudoAffiche: string };
+  stats: { victoires: number; defaites: number; egalites: number; total: number };
+  duels: DuelResume[];
+}
+
+export interface ClassementEloRow {
+  rang: number;
+  pseudo: string;
+  pseudoAffiche: string;
+  elo: number;
+  moi: boolean;
+}
+
+export interface ClassementEloResponse {
+  ok: boolean;
+  rows: ClassementEloRow[];
+  entreAmis: boolean;
+}
+
+export const apiDuels = (): Promise<DuelsResponse> => appel('/duels');
+export const apiDuelDetail = (id: string): Promise<DuelDetailResponse> =>
+  appel(`/duels/${encodeURIComponent(id)}`);
+export const apiDuelsAmis = (pseudo: string): Promise<DuelsAmisResponse> =>
+  appel(`/duels/amis/${encodeURIComponent(pseudo)}`);
+export const apiClassementElo = (amis = false): Promise<ClassementEloResponse> =>
+  appel(`/classement-elo${amis ? '?amis=1' : ''}`);
