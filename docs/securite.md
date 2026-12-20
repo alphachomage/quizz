@@ -32,16 +32,23 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
 
 - **Rate limiting** en mémoire -> **429** (`rateLimite` dans `worker.ts`) : **30 req/min/IP**
   sur `/api/*`, **5 req/min/IP sur `/api/auth/*`** (anti brute-force de mots de passe).
+- **Vérification e-mail** : code aléatoire à 6 chiffres envoyé par l'API HTTPS Resend
+  (`api/resend.ts`), hash **PBKDF2 100 000 itérations + sel** dans `verifications_email`,
+  expiration 15 min, 5 tentatives puis nouveau code requis. Les secrets
+  `RESEND_API_KEY` et `RESEND_FROM_EMAIL` ne sont jamais commités ; sans eux, aucune
+  inscription n'est créée. Le renvoi invalide le code précédent.
 - **Body cap 64 Ko** (`MAX_BODY` dans `api/http.ts`) -> 400 au-delà (1 Mo pour
   `/api/kv/*`, voir `docs/stockage-d1.md`).
 - **CORS** : `ALLOWED_ORIGINS` (wrangler.toml) + origine de la requête ; preflight
   `OPTIONS` -> 204 ; toute écriture cross-origin non autorisée -> **403**.
-- **Sessions Bearer (migration `0004_sessions.sql`, table `sessions`)** : `/api/auth/*`
-  renvoie un `token` (une session par compte, TTL 30 j, la connexion révoque l'ancienne).
-  Toutes les routes de données exigent `Authorization: Bearer <token>` -> **401** sinon,
-  **503** si le binding DB manque. Le token est stocké côté client en clé localStorage
-  **locale** (`voltquiz_token_local`, hors `STORAGE_KEYS` : jamais synchronisé) et n'est
-  envoyé que dans le header (jamais en clair dans un body).
+- **Sessions Bearer (migrations `0004_sessions.sql` et `0006_email_verification.sql`)** :
+  seules `/api/auth/connexion` et `/api/auth/verifier` renvoient un `token` (une session
+  par compte, TTL 30 j). L'inscription ne renvoie aucun token avant validation du code.
+  Les gardes joignent `sessions` à `comptes` et exigent `email_verifie = 1`, y compris
+  pour les WebSockets. Toutes les routes de données exigent `Authorization: Bearer <token>`
+  -> **401** sinon, **503** si le binding DB manque. Le token est stocké côté client en
+  clé localStorage **locale** (`voltquiz_token_local`, hors `STORAGE_KEYS` : jamais
+  synchronisé) et n'est envoyé que dans le header.
 - **Namespacing par compte** : `/api/kv/<cle>` stocke en réalité `<pseudo>:<cle>` en
   table `sync_client` — un client ne lit/écrit que son propre espace. Idem pour
   `parties` (colonne `pseudo`), `records` (clé `<pseudo>:<cle>`), `xp`
@@ -88,10 +95,10 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
   création du moteur de room est sérialisée par `blockConcurrencyWhile` (2 upgrades
   simultanés ne doivent pas écraser l'enregistrement de l'autre joueur).
 - **Hash timing-safe** : comparaison des hash en temps constant
-  (`crypto.subtle.timingSafeEqual` dans `hashEgaux`). Mots de passe serveur (mode `d1`,
-  défaut) : PBKDF2 100 000 itérations SHA-256 (plafond dur de WebCrypto dans Workers,
-  `hash_version = 2`, table `comptes`).
-  En mode `?stockage=local` : SHA-256 salé local (`src/lib/accounts.ts`).
+  (`crypto.subtle.timingSafeEqual` dans `hashesEqual`). Mots de passe serveur et codes
+  e-mail : PBKDF2 100 000 itérations SHA-256 avec sel aléatoire (plafond dur de WebCrypto
+  dans Workers, `hash_version = 2` pour les mots de passe, table `comptes`). Le mode
+  `?stockage=local` ne crée plus de compte et donc plus de hash local.
 - **Amis & défis (V2 phase 3, `api/amis.ts` + `api/defis.ts`)** : session requise
   sur toutes les routes ; pseudos **normalisés** (jointures sur `pseudo_normalise`) ;
   la réponse à une demande d'ami est réservée au **destinataire** (403 sinon) et à
@@ -127,10 +134,7 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
 - **Mots de passe** : jamais en clair. Mode `d1` (défaut) : le mot de passe transite
   uniquement vers `/api/auth/*` (PBKDF2 100 000 itérations côté serveur — plafond
   WebCrypto de Workers —, `api/crypto.ts`) et le cache local `voltquiz_comptes` ne
-  contient **aucun** hash.
-  Mode `?stockage=local` : SHA-256 salé local (`crypto.randomUUID` +
-  `crypto.subtle`, guard `secureContext()` dans `src/lib/accounts.ts` -> erreur
-  claire hors contexte sécurisé).
+  contient **aucun** hash. Le mode `?stockage=local` n'accepte plus que le mode invité.
 - **Modération pseudos** (`src/lib/moderation.ts`) : liste bloquée (nazisme,
   homophobie, misogynie, racisme, insultes, sexuel), leetspeak décodé, sous-chaîne
   >= 4 caractères.
@@ -150,8 +154,10 @@ circulaires (`npm run lint:arch`).
 
 ## Limites connues
 
-Pas de vérification d'e-mail réelle, pas de refresh token (le token Bearer vit 30 j,
-révoqué à la déconnexion côté client et à la reconnexion côté serveur), localStorage
+Pas de refresh token (le token Bearer vit 30 j, révoqué à la déconnexion côté client et
+à la reconnexion côté serveur). L'envoi des codes dépend de la disponibilité de Resend et
+de ses secrets ; le reset des caches distants s'applique au prochain chargement en ligne.
+localStorage
 ~5-10 Mo (cache local). La synchro serveur est best-effort : en cas de conflit
 multi-appareils, le dernier écrivain gagne côté serveur et `preloadFromServer()` écrase
 le local au démarrage suivant (sauf clé en file d'attente `voltquiz_pending_writes`).

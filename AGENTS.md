@@ -15,7 +15,7 @@ Quiz web rapide façon QuizUp, en **React 18 + Vite 6 + PWA (vite-plugin-pwa)**,
 sur Cloudflare Workers (`https://voltquiz.joris-leo81.workers.dev`). 4 modes : Solo
 (3 niveaux), Duel 1v1 local, Rogue Quizz (3 vies, reliques), Quizz du jour (tirage seedé + série de jours).
 Comptage réel des questions : `npm run count:questions`. Persistance : cache localStorage + base serveur **Cloudflare D1 par défaut**
-(mode `d1` par défaut, `?stockage=local` pour forcer le hors-ligne — voir `docs/stockage-d1.md`).
+(mode `d1` par défaut avec e-mail vérifié ; `?stockage=local` = hors-ligne, invité seul — voir `docs/stockage-d1.md`).
 Admin : `?admin=1` + flag `admin=1` sur le compte en D1 (`comptes.admin`, vérifié via `/api/admin/check` — `docs/features/admin.md`).
 Roadmap : V2 = duel en ligne **livré** (serveur arbitre, UI, amis/défis,
 historique, classement ELO, matchmaking classé), V3 = mobile Capacitor.

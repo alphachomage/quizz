@@ -2,8 +2,11 @@ node_modules/
 dist/
 .wrangler/
 backups/
+# Exports locaux avant reset : contiennent des données personnelles, ne jamais committer.
+reset-backups/
 coverage/
 .env*
+.dev.vars
 *.log
 
 # Généré au build/dev par scripts/gen-corpus-json.mjs (prebuild/predev), servi en

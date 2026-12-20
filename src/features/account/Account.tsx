@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import Icon from '@shared/ui/Icon.jsx';
 import { createAccount, connect, listPseudos, startGuest } from '@lib/accounts.js';
+import EmailVerification from './EmailVerification.jsx';
 
 interface AccountProps {
   onConnexion: (pseudo: string) => void;
 }
 
-// Écran de compte : connexion ou création (pseudo + e-mail + mot de passe).
-// 100 % local : les comptes vivent dans le navigateur de ce PC uniquement.
+// Écran de compte : connexion ou création (pseudo + e-mail + mot de passe),
+// puis vérification obligatoire du code reçu par e-mail avant toute session.
 export default function Account({ onConnexion }: AccountProps) {
   const [tab, setTab] = useState('connexion');
   const [pseudo, setPseudoN] = useState('');
@@ -16,6 +17,7 @@ export default function Account({ onConnexion }: AccountProps) {
   const [mdp2, setPasswordConfirm] = useState('');
   const [error, setError] = useState('');
   const [enCours, setEnCours] = useState(false);
+  const [verification, setVerification] = useState<{ pseudo: string; email?: string } | null>(null);
   const pseudos = listPseudos();
   async function soumettre(): Promise<void> {
     setError('');
@@ -33,12 +35,38 @@ export default function Account({ onConnexion }: AccountProps) {
           })
         : await connect(pseudo.trim(), password);
     setEnCours(false);
+    if (res.verificationRequired) {
+      setVerification({
+        pseudo: res.pseudo || pseudo.trim(),
+        email: res.email || email.trim() || undefined,
+      });
+      setPassword('');
+      setPasswordConfirm('');
+      setError('');
+      return;
+    }
     if (!res.ok) {
       setError(res.error);
       return;
     }
     onConnexion(res.pseudo);
   }
+
+  if (verification) {
+    return (
+      <EmailVerification
+        key={verification.pseudo}
+        pseudo={verification.pseudo}
+        email={verification.email}
+        onConnexion={onConnexion}
+        onRetour={() => {
+          setVerification(null);
+          setError('');
+        }}
+      />
+    );
+  }
+
   return (
     <div className="ecran-centre">
       <div className="carte-compte">
@@ -167,8 +195,8 @@ export default function Account({ onConnexion }: AccountProps) {
         {tab === 'creation' && (
           <p className="note-local">
             Le pseudo est vérifié automatiquement : aucun contenu haineux, discriminatoire ou
-            insultant n'est accepté. Le mot de passe est stocké sous forme de hash salé (SHA-256),
-            jamais en clair.
+            insultant n'est accepté. Le mot de passe est stocké sous forme de hash salé, jamais en
+            clair. Un code à 6 chiffres sera envoyé à ton e-mail pour activer le compte.
           </p>
         )}
       </div>

@@ -1,4 +1,5 @@
 // tests/setup.ts — mocks globaux exécutés avant chaque test.
+/* global BufferSource */
 // Objectif : que les modules de l'appli (sons Web Audio, vibrations, stockage,
 // canvas, matchMedia, fetch) tournent en jsdom sans navigateur.
 import '@testing-library/jest-dom/vitest';
@@ -17,6 +18,26 @@ beforeEach(() => {
 // --- crypto.subtle (hachage des mots de passe) : celui de Node si jsdom ne l'a pas ---
 if (!globalThis.crypto || !globalThis.crypto.subtle) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
+}
+
+// workerd expose timingSafeEqual, pas le WebCrypto de Node utilisé par jsdom.
+// Le polyfill de test conserve la comparaison à temps constant des hash.
+if (globalThis.crypto?.subtle && typeof globalThis.crypto.subtle.timingSafeEqual !== 'function') {
+  const octets = (value: BufferSource): Uint8Array =>
+    ArrayBuffer.isView(value)
+      ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength)
+      : new Uint8Array(value);
+  Object.defineProperty(globalThis.crypto.subtle, 'timingSafeEqual', {
+    configurable: true,
+    value: (a: BufferSource, b: BufferSource): boolean => {
+      const left = octets(a);
+      const right = octets(b);
+      if (left.length !== right.length) return false;
+      let difference = 0;
+      for (let i = 0; i < left.length; i += 1) difference |= left[i] ^ right[i];
+      return difference === 0;
+    },
+  });
 }
 
 // --- Web Audio : context factice avec la chaîne de nœuds utilisée par sons.ts ---

@@ -23,7 +23,10 @@ export async function sessionValide(request: Request, env: Env): Promise<string 
   const m = /^Bearer (.+)$/.exec(request.headers.get('Authorization') || '');
   if (!m || !env.DB) return null;
   const row = await env.DB
-    .prepare('SELECT pseudo, expire_le FROM sessions WHERE token = ?')
+    .prepare(`SELECT s.pseudo, s.expire_le
+       FROM sessions s
+       JOIN comptes c ON c.pseudo = s.pseudo
+       WHERE s.token = ? AND c.email_verifie = 1`)
     .bind(m[1])
     .first<{ pseudo: string; expire_le: string }>();
   if (!row || new Date(row.expire_le).getTime() < Date.now()) return null;
@@ -33,7 +36,10 @@ export async function sessionValide(request: Request, env: Env): Promise<string 
 export async function sessionValideParToken(token: string | null, env: Env): Promise<string | null> {
   if (!token || !env.DB) return null;
   const row = await env.DB
-    .prepare('SELECT pseudo, expire_le FROM sessions WHERE token = ?')
+    .prepare(`SELECT s.pseudo, s.expire_le
+       FROM sessions s
+       JOIN comptes c ON c.pseudo = s.pseudo
+       WHERE s.token = ? AND c.email_verifie = 1`)
     .bind(token)
     .first<{ pseudo: string; expire_le: string }>();
   if (!row || new Date(row.expire_le).getTime() < Date.now()) return null;

@@ -68,6 +68,23 @@ runtime (`z.infer` donne les types).
 | Code auto-documenté pour le prochain développeur (non-dev assisté par agent) | +2 devDeps (`typescript`, `typescript-eslint`) — aucun impact runtime (Vite/esbuild) |
 | zod déjà présent : `z.infer` = types du format JSON sans doublon | `strict` activé progressivement (ratchet), `checkJs: false` pendant la transition |
 
+### 2026-12 — Vérification e-mail Resend et reset explicite (validé)
+
+	**Contexte** : rendre la vérification e-mail obligatoire et pouvoir remettre les
+compteurs utilisateur à zéro sans supprimer de données lors d'une migration automatique.
+
+| Option | Pour | Contre |
+|---|---|---|
+| API HTTPS Resend avec `fetch` natif | Aucune dépendance runtime, payload minimal, secrets dans Cloudflare | Il faut gérer soi-même les erreurs HTTP et le format du message |
+| SDK Resend | Client typé et helpers du fournisseur | Nouvelle librairie pour un seul endpoint, surface de dépendances inutile ici |
+| Reset dans une migration D1 | Exécution reproductible | Supprimerait des données sur chaque environnement où la migration est appliquée |
+| Script de reset séparé | Export obligatoire, dry-run, doubles confirmations et review du SQL | Opération manuelle à documenter et à autoriser |
+
+**Décision** : `api/resend.ts` appelle directement `https://api.resend.com/emails` ;
+`scripts/reset-user-data.mjs` reste hors migrations et exige sauvegarde et confirmations.
+Les codes et mots de passe utilisent PBKDF2 avec sel ; aucune session n'est émise avant
+validation du code.
+
 ### Autres décisions documentées
 
 Quand une décision n'est pas évidente, la documenter (dans le doc concerné ou la PR) :

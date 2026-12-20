@@ -66,3 +66,8 @@ ALLOWED_ORIGINS = "https://voltquiz.joris-leo81.workers.dev"
 # (colonne comptes.admin, migration 0003), vérifié via /api/admin/check.
 # Promouvoir un compte : npx wrangler d1 execute voltquiz --remote --command \
 #   "UPDATE comptes SET admin = 1 WHERE pseudo_normalise = 'tonpseudo'"
+# Vérification e-mail : ces deux secrets sont obligatoires pour toute inscription.
+# Configure-les séparément pour la production et la preview (ajouter --env preview) :
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put RESEND_FROM_EMAIL
+# RESEND_FROM_EMAIL attend l'expéditeur validé dans Resend, par exemple "VQuizz <no-reply@domaine.fr>".

@@ -2,9 +2,15 @@
 // format VQ-XXXXXX, attribué à la création du compte, retry sur collision de
 // l'index UNIQUE, échec propre après 3 essais.
 /* global Env */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apiRouter } from '../../../worker-api.js';
 import { genererCodeAmi } from '../../../api/pseudo.js';
+
+// Le code ami est testé indépendamment de l'envoi Resend.
+vi.mock('../../../api/resend.js', () => ({
+  emailConfigure: () => true,
+  envoyerCodeVerification: vi.fn().mockResolvedValue(undefined),
+}));
 
 // D1 factice : capture les INSERT INTO comptes ; `echecsInsert` premiers INSERT
 // lèvent une erreur (simule une collision de code ami).

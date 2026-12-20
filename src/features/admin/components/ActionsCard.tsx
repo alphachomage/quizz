@@ -28,7 +28,7 @@ export default function ActionsCard({ mode }: ActionsCardProps): ReactElement {
   }
   function basculerStockage(): void {
     if (mode === 'd1') {
-      if (window.confirm('Passer en stockage 100 % local hors-ligne (?stockage=local) ?')) {
+      if (window.confirm('Passer en mode hors-ligne avec invité seul et comptes désactivés (?stockage=local) ?')) {
         redirigerVers(urlWithParam('stockage', 'local'));
       }
     } else if (window.confirm('Revenir au stockage D1 (synchro serveur via /api/kv, défaut) ?')) {
@@ -51,7 +51,7 @@ export default function ActionsCard({ mode }: ActionsCardProps): ReactElement {
         </button>
         <button className="filtre" onClick={basculerStockage}>
           <Icon nom="device" taille={14} />{' '}
-          {mode === 'd1' ? 'Forcer le stockage local (?stockage=local)' : 'Revenir à D1 (défaut)'}
+          {mode === 'd1' ? 'Mode hors-ligne, invité seul (?stockage=local)' : 'Revenir à D1 (défaut)'}
         </button>
       </div>
     </MetricCard>

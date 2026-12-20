@@ -12,6 +12,8 @@
 import { json, jsonError, corsAutorise, entetesCors } from './api/http.js';
 import { routeKv } from './api/kv.js';
 import { routeAuth } from './api/auth.js';
+import { routeEmailVerification } from './api/email-verification.js';
+import { lireGenerationReset } from './api/app-state.js';
 import { routeGames } from './api/games.js';
 import { routeClassement } from './api/classement.js';
 import { routeRecords, routeXp } from './api/progression.js';
@@ -54,6 +56,7 @@ export async function apiRouter(request: Request, env: Env, url: URL): Promise<R
       ok: true,
       app: 'VQuizz',
       version: env.APP_VERSION || '0.1.0',
+      resetGeneration: await lireGenerationReset(env),
       hour: new Date().toISOString(),
     });
   }
@@ -78,6 +81,9 @@ export async function apiRouter(request: Request, env: Env, url: URL): Promise<R
     return routeKv(request, env, decodeURIComponent(p.slice('/api/kv/'.length)));
   if (p === '/api/auth/inscription' || p === '/api/auth/connexion') {
     return routeAuth(request, env, p.split('/').pop());
+  }
+  if (p === '/api/auth/verifier' || p === '/api/auth/renvoyer') {
+    return routeEmailVerification(request, env, p.split('/').pop());
   }
   if (p === '/api/parties') return routeGames(request, env, url);
   if (p === '/api/classement') return routeClassement(request, env, url);

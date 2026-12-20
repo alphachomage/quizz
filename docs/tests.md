@@ -8,6 +8,7 @@ npm run test:game      # UNIQUEMENT le flux solo (tests/integration/game-solo.te
 npm run test:game:duel / :rogue / :daily   # game-duel / game-rogue / game-daily
 npm run test:unit        # tests/unit/**  ·  npm run test:integration  ·  npm run test:data
 npm run test:scoring / :draw / :similarity / :accounts
+npx vitest run tests/unit/worker/api-email-verification.test.ts tests/unit/lib/storage-reset.test.ts tests/unit/features/account-verification.test.tsx tests/scripts/reset-user-data.test.ts
 npx vitest run tests/scripts   # scripts du corpus : règles qualité, lint avec dette, import inbox
 npm run questions:lint   # qualité du corpus (aussi lancé par npm run lint)
 npm run test:coverage    # couverture avec seuils appliqués (échoue si en dessous)
@@ -36,22 +37,26 @@ tests/
 │                                 # matchMedia, crypto.subtle (webcrypto), fetch, canvas
 ├── fixtures/questions.fixture.ts # makeQuestion/makeTheme/mulberry32 — JAMAIS les vrais fichiers
 ├── unit/lib/                     # scoring, draw, daily, similarity, accounts, suggestions, badges, titles, schema, repositories, storage-d1 (file d'attente D1),
-│                                 #   duelDraw (tirage déterministe du duel), duelProtocol (horloge/temps restant)
+│                                 #   duelDraw (tirage déterministe du duel), duelProtocol (horloge/temps restant),
+│                                 #   storage-reset (purge du cache sur reset_generation)
 ├── unit/shared/                  # useStorage : snapshots stables (régression React #185)
 ├── unit/worker/                  # routes API (D1/KV factices) : api-kv, api-auth-moderation,
-│                                 #   api-auth-codeami, api-classement, api-duel-pseudo,
+│                                 #   api-auth-codeami, api-email-verification (code, expiration, tentatives, Resend),
+│                                 #   api-classement, api-duel-pseudo,
 │                                 #   api-room-config, api-records-xp, api-admin-soumissions,
 │                                 #   api-questions-communautaires, api-elo + duel-engine
 │                                 #   (moteur de duel en ligne : machine à états complète,
 │                                 #   module pur testé sans workerd)
-├── unit/features/                # game-draw, result-persist, stats-compute,
+├── unit/features/                # account-verification (formulaire -> code -> connexion),
+│                                 #   game-draw, result-persist, stats-compute,
 │                                 #   duelReducer (machine à états client du duel en ligne,
 │                                 #   module pur), duel-online (parcours composant complet
 │                                 #   avec faux WebSocket : lobby → salon → partie → résultat)
 ├── integration/                  # game-solo, game-duel, game-rogue, game-daily, game-quit,
 │                                 # app-shell (parcours complet invité -> partie)
-├── scripts/                      # quality (règles), questions-import, questions-lint : racine de
-│                                 #   contenu temporaire (tmp-content.ts), jamais le vrai corpus
+├── scripts/                      # quality, questions-import, questions-lint, reset-user-data :
+│                                 #   contenu temporaire (tmp-content.ts), SQL compact du reset,
+│                                 #   jamais le vrai corpus ni d'appel Cloudflare
 └── data/                         # content.test.ts (structure de content/, ids) +
                                   #   questions-schema.test.ts + corpus-draw.test.ts :
                                   #   seuls tests sur le vrai corpus (schéma zod, doublons,

@@ -5,6 +5,8 @@ import { json, jsonError, readBody } from './http.js';
 import { hashesEqual, pbkdf2 } from './crypto.js';
 import { creerSession } from './session.js';
 import { genererCodeAmi, normalizePseudo } from './pseudo.js';
+import { emailConfigure } from './resend.js';
+import { creerCodeVerification } from './verification-code.js';
 
 // --- Auth : inscription / connexion (PBKDF2 côté serveur) ---
 const MAX_MDP = 72; // au-delà, 400 (évite un PBKDF2 sur un body énorme)
@@ -19,6 +21,7 @@ interface CompteRow {
   cree_le: string | null;
   dernier_login: string | null;
   admin: number; // 0/1 — flag admin du compte (promu par UPDATE SQL, voir docs/features/admin.md)
+  email_verifie: number; // 0 tant que le code e-mail n'a pas été validé (migration 0006)
 }
 export async function routeAuth(
   request: Request,
@@ -32,9 +35,10 @@ export async function routeAuth(
   const pseudo = String(body.pseudo).slice(0, 20);
   const n = normalizePseudo(pseudo);
   const password = String(body.password);
+  const email = String(body.email || '').trim();
   if (password.length > MAX_MDP) return jsonError(`Mot de passe trop long (${MAX_MDP} max).`, 400);
   if (action === 'inscription') {
-    if (!body.email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(body.email)))
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
       return jsonError('E-mail invalide.', 400);
     if (password.length < 8)
       return jsonError('Mot de passe : 8 caractères minimum.', 400);
@@ -45,6 +49,11 @@ export async function routeAuth(
       .bind(n)
       .first();
     if (exists) return jsonError('Ce pseudo est déjà pris.', 409);
+    // Ne crée pas de compte si le code ne peut pas être envoyé : l'inscription
+    // resterait sinon bloquée avec un pseudo réservé sans possibilité de vérification.
+    if (!emailConfigure(env)) {
+      return jsonError("Le service d'envoi d'e-mail n'est pas configuré.", 503);
+    }
     const sel = crypto.randomUUID();
     const hash = await pbkdf2(password, sel);
     const now = new Date().toISOString();
@@ -57,7 +66,7 @@ export async function routeAuth(
         await env.DB.prepare(
           'INSERT INTO comptes (pseudo, pseudo_normalise, email, hash, sel, hash_version, code_ami, cree_le, dernier_login) VALUES (?, ?, ?, ?, ?, 2, ?, ?, ?)'
         )
-          .bind(pseudo, n, body.email, hash, sel, genererCodeAmi(), now, now)
+          .bind(pseudo, n, email, hash, sel, genererCodeAmi(), now, now)
           .run();
         inscrit = true;
       } catch {
@@ -65,10 +74,22 @@ export async function routeAuth(
       }
     }
     if (!inscrit) return jsonError('Inscription impossible pour le moment, réessaie.', 500);
+    try {
+      await creerCodeVerification(env, pseudo, email);
+    } catch {
+      // L'inscription est annulée si le code ne peut pas être envoyé : aucun
+      // compte utilisable ni pseudo réservé sans possibilité de vérification.
+      await env.DB.prepare('DELETE FROM comptes WHERE pseudo = ? AND email_verifie = 0')
+        .bind(pseudo)
+        .run()
+        .catch(() => undefined);
+      return jsonError("Le code de vérification n'a pas pu être envoyé. Réessaie.", 503);
+    }
+    // Aucune session n'est créée avant la validation du code à 6 chiffres.
     return json({
       ok: true,
       pseudo,
-      token: await creerSession(env, pseudo),
+      verificationRequired: true,
     });
   }
   if (action === 'connexion') {
@@ -82,6 +103,17 @@ export async function routeAuth(
     }
     const hash = await pbkdf2(password, account.sel);
     if (!hashesEqual(hash, account.hash)) return jsonError('Mot de passe incorrect.', 401);
+    if (!account.email_verifie) {
+      return json(
+        {
+          ok: false,
+          error: 'Valide ton adresse e-mail avec le code reçu avant de te connecter.',
+          verificationRequired: true,
+          pseudo: account.pseudo,
+        },
+        403
+      );
+    }
     await env.DB.prepare('UPDATE comptes SET dernier_login = ? WHERE pseudo = ?')
       .bind(new Date().toISOString(), account.pseudo)
       .run();

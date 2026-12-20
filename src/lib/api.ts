@@ -32,6 +32,7 @@ export interface HealthResponse {
   ok: boolean;
   app?: string;
   version?: string;
+  resetGeneration?: string;
   hour?: string;
 }
 
@@ -59,8 +60,11 @@ export interface KvSetResponse {
 export interface AuthResponse {
   ok: boolean;
   pseudo: string;
-  /** Token de session (Bearer) renvoyé par le serveur — à stocker côté client. */
+  /** Token de session (Bearer) renvoyé après vérification ou connexion. */
   token?: string;
+  /** Inscription ou connexion en attente du code e-mail. */
+  verificationRequired?: boolean;
+  email?: string;
 }
 
 export interface AddGameResponse {
@@ -179,8 +183,22 @@ interface AppelOptions {
   body?: string;
 }
 
+// Erreur API avec le corps conservé : l'authentification doit pouvoir distinguer
+// une connexion classique d'un compte qui attend encore son code e-mail.
+export class ApiError extends Error {
+  readonly status: number;
+  readonly data: unknown;
+
+  constructor(message: string, status: number, data: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.data = data;
+  }
+}
+
 // Appel générique : JSON des deux côtés, header Authorization: Bearer <token> si une
-// session est active, lève une Error avec le message serveur si !r.ok.
+// session est active, lève une ApiError avec le message serveur si !r.ok.
 // Le corps est re-typé ici (r.json() renvoie Promise<any> côté lib DOM).
 async function appel<T = unknown>(chemin: string, options: AppelOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
@@ -194,7 +212,9 @@ async function appel<T = unknown>(chemin: string, options: AppelOptions = {}): P
     headers,
   });
   const data = (await r.json().catch(() => null)) as { error?: string } | null;
-  if (!r.ok) throw new Error((data && data.error) || `Erreur API ${r.status}`);
+  if (!r.ok) {
+    throw new ApiError((data && data.error) || `Erreur API ${r.status}`, r.status, data);
+  }
   return data as T;
 }
 
@@ -281,6 +301,16 @@ export const authLogin = (pseudo: string, password: string): Promise<AuthRespons
       pseudo,
       password: password,
     }),
+  });
+export const authVerify = (pseudo: string, code: string): Promise<AuthResponse> =>
+  appel('/auth/verifier', {
+    method: 'POST',
+    body: JSON.stringify({ pseudo, code }),
+  });
+export const authResend = (pseudo: string): Promise<OkResponse> =>
+  appel('/auth/renvoyer', {
+    method: 'POST',
+    body: JSON.stringify({ pseudo }),
   });
 
 // Parties / records / XP.

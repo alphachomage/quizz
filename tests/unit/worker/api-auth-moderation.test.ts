@@ -2,8 +2,14 @@
 // la blocklist (src/lib/moderation.ts) est vérifiée côté worker pour bloquer
 // aussi les appels directs à l'API qui contournent le client.
 /* global Env */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { apiRouter } from '../../../worker-api.js';
+
+// Ce test vise la modération, pas le transport Resend (couvert par son propre test).
+vi.mock('../../../api/resend.js', () => ({
+  emailConfigure: () => true,
+  envoyerCodeVerification: vi.fn().mockResolvedValue(undefined),
+}));
 
 // D1 factice minimale : table comptes (Map pseudo_normalise -> pseudo) + sessions.
 function fakeD1(): { db: Env['DB']; comptes: Map<string, string> } {

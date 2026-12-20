@@ -1,8 +1,9 @@
 // Comptes : en mode 'd1' (défaut), inscription/connexion passent par le serveur
-// (POST /api/auth/*, hash PBKDF2 210k côté worker) ; le localStorage ne garde qu'un
+// (POST /api/auth/*, hash PBKDF2 côté worker) ; le localStorage ne garde qu'un
 // CACHE du profil (pseudo, e-mail, avatar — JAMAIS de hash ni mot de passe).
-// En mode 'local' (?stockage=local, hors-ligne) : hash SHA-256 salé 100 % local,
-// le mot de passe n'est JAMAIS stocké en clair.
+// L'inscription reste en attente tant que le code e-mail n'est pas validé.
+// Le mode 'local' (?stockage=local) ne permet plus de créer ni d'utiliser un compte :
+// seul le mode invité y reste disponible, car aucun e-mail ne peut y être vérifié.
 import { normalizePseudo, isValidPseudo } from './moderation.js';
 import {
   read,
@@ -13,12 +14,12 @@ import {
   ecrireTokenSession,
   supprimerTokenSession,
 } from './storage.js';
-import { authSignup, authLogin } from './api.js';
+import { authSignup, authLogin, authVerify, authResend, ApiError } from './api.js';
 import type { Account, Session } from './types.js';
 
-// Compte tel que persisté en cache local : hash/sel/email ne sont présents qu'en
-// mode 'local' (en mode 'd1' le serveur détient le hash PBKDF2). Le champ `date`
-// historique est conservé tel quel.
+// Cache local du profil, sans secret en mode 'd1'. Les champs hash/sel restent
+// facultatifs uniquement pour lire d'éventuelles anciennes entrées locales ; ils ne
+// sont plus jamais écrits. Le champ `date` historique est conservé tel quel.
 type StoredAccount = Omit<Account, 'hash' | 'sel' | 'email'> & {
   hash?: string;
   sel?: string;
@@ -29,7 +30,7 @@ type StoredAccount = Omit<Account, 'hash' | 'sel' | 'email'> & {
 // Traduit une erreur de l'appel API serveur en message utilisateur.
 function messageErreurServeur(e: unknown): string {
   if (e instanceof TypeError) {
-    return "Serveur injoignable — réessaie, ou ouvre l'appli avec ?stockage=local.";
+    return 'Serveur injoignable — réessaie avec une connexion en ligne.';
   }
   return e instanceof Error ? e.message : 'Erreur serveur.';
 }
@@ -58,17 +59,22 @@ function upsertCompteLocal(compte: {
 // Session telle que persistée : le mode invité pose `guest: true` (champ historique).
 type StoredSession = Session & { guest?: boolean };
 
-// Résultat d'une création de compte ou d'une connexion.
-type AccountResult = { ok: true; pseudo: string } | { ok: false; error: string };
+// Résultat d'une création de compte, d'une vérification ou d'une connexion.
+// `verificationRequired` demande à l'écran d'afficher la saisie du code, sans session.
+type AccountResult =
+  | { ok: true; pseudo: string; verificationRequired?: boolean; email?: string }
+  | {
+      ok: false;
+      error: string;
+      verificationRequired?: boolean;
+      pseudo?: string;
+      email?: string;
+    };
 
-// Guard crypto : crypto.subtle n'existe que dans un context sécurisé (HTTPS ou
-// localhost). Sur HTTP non-local, on renvoie une erreur claire au lieu de planter.
-function secureContext(): boolean {
-  return !!(
-    globalThis.crypto &&
-    globalThis.crypto.subtle &&
-    typeof globalThis.crypto.randomUUID === 'function'
-  );
+function detailsVerification(e: unknown): { pseudo?: string; email?: string } | null {
+  if (!(e instanceof ApiError) || !e.data || typeof e.data !== 'object') return null;
+  const data = e.data as { verificationRequired?: boolean; pseudo?: string; email?: string };
+  return data.verificationRequired ? data : null;
 }
 export function loadAccounts(): StoredAccount[] {
   // read() vient de storage.js (JS) : sa valeur par défaut est inférée `null`, d'où le cast.
@@ -78,27 +84,14 @@ function saveAccounts(list: StoredAccount[]): void {
   write(STORAGE_KEYS.accounts, list);
 }
 export function listPseudos(): string[] {
-  return loadAccounts().map((c) => c.pseudo);
+  return STORAGE_MODE === 'local' ? [] : loadAccounts().map((c) => c.pseudo);
 }
-function pseudoExists(pseudo: string): boolean {
-  const n = normalizePseudo(pseudo);
-  return loadAccounts().some((c) => c.pseudoNormalise === n);
-}
-export { pseudoExists };
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email || '');
 }
-async function hashPassword(password: string, sel: string): Promise<string> {
-  const buf = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`${sel}::${password}`)
-  );
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
-// Crée un compte. Mode 'd1' (défaut) : inscription serveur (PBKDF2, /api/auth/inscription)
-// + cache local du profil sans secret. Mode 'local' : hash SHA-256 salé 100 % local.
-// Retourne { ok: true, pseudo } ou { ok: false, erreur }.
+// Crée un compte en attente : le profil et la session ne sont enregistrés qu'après
+// la validation du code e-mail. Le mode local ne peut pas vérifier d'e-mail.
 export async function createAccount({
   pseudo,
   email,
@@ -108,141 +101,105 @@ export async function createAccount({
   email: string;
   password: string;
 }): Promise<AccountResult> {
+  if (STORAGE_MODE !== 'd1') {
+    return {
+      ok: false,
+      error: 'La création de compte hors ligne est désactivée : utilise le mode en ligne.',
+    };
+  }
   const pseudoError = isValidPseudo(pseudo);
-  if (pseudoError)
-    return {
-      ok: false,
-      error: pseudoError,
-    };
-  if (!isValidEmail(email))
-    return {
-      ok: false,
-      error: "L'adresse e-mail semble invalide.",
-    };
-  if (!password || password.length < 8)
-    return {
-      ok: false,
-      error: 'Le mot de passe doit faire au moins 8 caractères.',
-    };
-  if (STORAGE_MODE === 'd1') {
-    try {
-      const r = await authSignup(pseudo, email, password);
-      ecrireTokenSession(r.token || ''); // session serveur (Bearer) pour /api/*
-    } catch (e) {
-      return {
-        ok: false,
-        error: messageErreurServeur(e),
-      };
+  if (pseudoError) return { ok: false, error: pseudoError };
+  if (!isValidEmail(email)) return { ok: false, error: "L'adresse e-mail semble invalide." };
+  if (!password || password.length < 8) {
+    return { ok: false, error: 'Le mot de passe doit faire au moins 8 caractères.' };
+  }
+  try {
+    const r = await authSignup(pseudo, email, password);
+    if (!r.verificationRequired) {
+      return { ok: false, error: 'Le serveur n’a pas demandé de vérification e-mail.' };
     }
-    upsertCompteLocal({
-      pseudo,
-      pseudoNormalise: normalizePseudo(pseudo),
-      email,
-      avatar: null,
-    });
-    write(STORAGE_KEYS.session, {
-      pseudo,
-      avatar: null,
-    });
-    return {
-      ok: true,
-      pseudo,
-    };
+    return { ok: true, pseudo: r.pseudo, email, verificationRequired: true };
+  } catch (e) {
+    return { ok: false, error: messageErreurServeur(e) };
   }
-  // --- mode 'local' (hors-ligne) : pas de session serveur ---
-  supprimerTokenSession();
-  if (!secureContext()) {
-    return {
-      ok: false,
-      error:
-        "Contexte non sécurisé : ouvre l'appli en https ou sur localhost pour créer un compte.",
-    };
-  }
-  if (pseudoExists(pseudo))
-    return {
-      ok: false,
-      error: 'Ce pseudo est déjà pris sur ce PC.',
-    };
-  const sel = crypto.randomUUID();
-  const hash = await hashPassword(password, sel);
-  const accounts = loadAccounts();
-  accounts.push({
-    pseudo,
-    pseudoNormalise: normalizePseudo(pseudo),
-    email,
-    sel,
-    hash,
-    avatar: null,
-    date: new Date().toISOString(),
-  });
-  saveAccounts(accounts);
-  write(STORAGE_KEYS.session, {
-    pseudo,
-    avatar: null,
-  });
-  return {
-    ok: true,
-    pseudo,
-  };
 }
 
-// Connexion : mode 'd1' -> vérification serveur (PBKDF2, /api/auth/connexion, hash
-// comparé en temps constant) ; mode 'local' -> hash SHA-256 local.
-// Retourne { ok, pseudo? , erreur? }.
+// Valide le code reçu, puis seulement à cet instant enregistre le token et la session.
+export async function verifyAccount(pseudo: string, code: string): Promise<AccountResult> {
+  if (STORAGE_MODE !== 'd1') {
+    return { ok: false, error: 'La vérification e-mail nécessite le mode en ligne.' };
+  }
+  if (!/^\d{6}$/.test(code)) return { ok: false, error: 'Le code doit contenir 6 chiffres.' };
+  try {
+    const r = await authVerify(pseudo, code);
+    if (!r.token) return { ok: false, error: 'Le serveur n’a pas renvoyé de session.' };
+    const n = normalizePseudo(r.pseudo);
+    ecrireTokenSession(r.token);
+    upsertCompteLocal({
+      pseudo: r.pseudo,
+      pseudoNormalise: n,
+      email: r.email,
+      avatar: currentAvatarCache(n),
+    });
+    write(STORAGE_KEYS.session, { pseudo: r.pseudo, avatar: currentAvatarCache(n) });
+    return { ok: true, pseudo: r.pseudo };
+  } catch (e) {
+    return { ok: false, error: messageErreurServeur(e) };
+  }
+}
+
+export async function resendVerification(
+  pseudo: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (STORAGE_MODE !== 'd1') {
+    return { ok: false, error: 'Le renvoi d’e-mail nécessite le mode en ligne.' };
+  }
+  try {
+    await authResend(pseudo);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: messageErreurServeur(e) };
+  }
+}
+
+// Connexion serveur : le mot de passe est vérifié avant de révéler qu'un compte
+// attend encore son code e-mail. Le mode local ne permet plus de connexion de compte.
 export async function connect(pseudo: string, password: string): Promise<AccountResult> {
+  if (STORAGE_MODE !== 'd1') {
+    return {
+      ok: false,
+      error: 'La connexion de compte hors ligne est désactivée : utilise le mode en ligne.',
+    };
+  }
   const n = normalizePseudo(pseudo);
-  if (STORAGE_MODE === 'd1') {
-    try {
-      const r = await authLogin(pseudo, password || '');
-      ecrireTokenSession(r.token || ''); // session serveur (Bearer) pour /api/*
-      upsertCompteLocal({
-        pseudo: r.pseudo,
-        pseudoNormalise: n,
-        avatar: currentAvatarCache(n),
-      });
-      write(STORAGE_KEYS.session, {
-        pseudo: r.pseudo,
-        avatar: currentAvatarCache(n),
-      });
-      return {
-        ok: true,
-        pseudo: r.pseudo,
-      };
-    } catch (e) {
+  try {
+    const r = await authLogin(pseudo, password || '');
+    if (!r.token) return { ok: false, error: 'Le serveur n’a pas renvoyé de session.' };
+    ecrireTokenSession(r.token);
+    upsertCompteLocal({
+      pseudo: r.pseudo,
+      pseudoNormalise: n,
+      email: r.email,
+      avatar: currentAvatarCache(n),
+    });
+    write(STORAGE_KEYS.session, {
+      pseudo: r.pseudo,
+      avatar: currentAvatarCache(n),
+    });
+    return { ok: true, pseudo: r.pseudo };
+  } catch (e) {
+    const verification = detailsVerification(e);
+    if (verification) {
       return {
         ok: false,
         error: messageErreurServeur(e),
+        verificationRequired: true,
+        pseudo: verification.pseudo || pseudo,
+        email: verification.email,
       };
     }
+    return { ok: false, error: messageErreurServeur(e) };
   }
-  // --- mode 'local' : pas de session serveur ---
-  supprimerTokenSession();
-  if (!secureContext()) {
-    return {
-      ok: false,
-      error: 'Contexte non sécurisé : la connexion nécessite https ou localhost.',
-    };
-  }
-  const account = loadAccounts().find((c) => c.pseudoNormalise === n);
-  if (!account)
-    return {
-      ok: false,
-      error: 'Aucun compte avec ce pseudo sur ce PC.',
-    };
-  const hash = await hashPassword(password || '', account.sel || '');
-  if (hash !== account.hash)
-    return {
-      ok: false,
-      error: 'Mot de passe incorrect.',
-    };
-  write(STORAGE_KEYS.session, {
-    pseudo: account.pseudo,
-    avatar: account.avatar || null,
-  });
-  return {
-    ok: true,
-    pseudo: account.pseudo,
-  };
 }
 
 // Avatar en cache local pour un pseudo normalisé (évite de relire toute la liste).
@@ -252,7 +209,10 @@ function currentAvatarCache(pseudoNormalise: string): string | null {
 }
 export function currentSession(): StoredSession | null {
   try {
-    return read(STORAGE_KEYS.session, null) as StoredSession | null;
+    const session = read(STORAGE_KEYS.session, null) as StoredSession | null;
+    // Une ancienne session de compte local ne doit plus ouvrir l'application.
+    if (STORAGE_MODE === 'local' && session && !session.guest) return null;
+    return session;
   } catch {
     return null;
   }

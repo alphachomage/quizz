@@ -9,7 +9,7 @@ import './styles.css';
 
 import { registerSW } from 'virtual:pwa-register';
 
-import { preloadFromServer, flushPendingWrites } from '@lib/storage.js';
+import { applyResetGeneration, preloadFromServer, flushPendingWrites } from '@lib/storage.js';
 import { migrateRogue } from '@lib/migrate.js';
 
 // registerSW = enregistre le "service worker" : c'est le morceau de code
@@ -25,23 +25,27 @@ registerSW({
   },
 });
 
-// En mode stockage 'd1' (défaut ; ?stockage=local pour forcer le local) : pré-charge les clés depuis le serveur
-// dans le cache local AVANT le rendu (en 'local', c'est un no-op). Les écritures locales
-// en attente d'envoi serveur (file pending) sont poussées juste après, et à chaque
-// reconnexion ('online').
-// Migration one-shot (purge de l'ancien mode Survie, remplacé par Rogue Quizz).
-migrateRogue();
-preloadFromServer();
-window.addEventListener('online', () => {
-  void flushPendingWrites();
-});
+// Le reset global est appliqué AVANT le preload et le rendu : sinon une ancienne
+// session ou une écriture en attente pourrait restaurer des données supprimées.
+async function demarrer(): Promise<void> {
+  await applyResetGeneration();
+  // Migration one-shot (purge de l'ancien mode Survie, remplacé par Rogue Quizz).
+  migrateRogue();
+  // Le preload reste non bloquant comme avant, mais il démarre après le reset.
+  void preloadFromServer();
+  window.addEventListener('online', () => {
+    void flushPendingWrites();
+  });
 
-const rootEl = document.getElementById('root');
-if (!rootEl) throw new Error('Élément #root introuvable dans index.html');
-createRoot(rootEl).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>
-);
+  const rootEl = document.getElementById('root');
+  if (!rootEl) throw new Error('Élément #root introuvable dans index.html');
+  createRoot(rootEl).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>
+  );
+}
+
+void demarrer();

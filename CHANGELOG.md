@@ -5,6 +5,21 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Ajouté (vérification e-mail et reset global)
+- **Inscription avec e-mail vérifié obligatoire** : code aléatoire à 6 chiffres envoyé
+  via Resend, hash PBKDF2 salé, expiration 15 min, 5 tentatives et renvoi. Aucune session
+  n'est créée avant `POST /api/auth/verifier` ; les gardes HTTP et WebSocket exigent
+  `comptes.email_verifie = 1` (`api/email-verification.ts`, `api/verification-code.ts`,
+  `migrations/0006_email_verification.sql`).
+- **Écran de vérification** (`src/features/account/EmailVerification.tsx`) et fin de la
+  création/connexion de comptes en mode `?stockage=local` : seul l'invité y reste disponible.
+- **Reset global explicitement autorisé** : `scripts/reset-user-data.mjs` impose un export
+  D1, des confirmations et l'absence de rooms KV/état live, puis écrit `reset_generation`.
+  Le client purge ses clés `voltquiz_*` avant le preload (`src/lib/storage.ts`). La
+  suppression de production n'est pas exécutée par cette entrée de changelog.
+- Tests dédiés au parcours code/session, à Resend absent, à l'expiration, aux tentatives,
+  à l'écran React et à la purge/idempotence du cache.
+
 ### Ajouté (duel en ligne, phase 5/5 : matchmaking classé)
 - **Matchmaking contre un inconnu** : Durable Object singleton `Matchmaking`
   (`durable-objects/Matchmaking.ts`, binding `MATCHMAKING` + migration wrangler

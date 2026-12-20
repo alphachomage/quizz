@@ -16,7 +16,7 @@
 //   l'appli reste utilisable hors-ligne, la synchro est best-effort.
 
 import { readUrlParam } from './nav.js';
-import { kvGet, kvSet, kvDelete, definirFournisseurToken } from './api.js';
+import { apiHealth, kvGet, kvSet, kvDelete, definirFournisseurToken } from './api.js';
 
 // --- Token de session serveur (Bearer) ---
 // Clé localStorage LOCALE (hors STORAGE_KEYS) : le token n'est JAMAIS poussé vers
@@ -24,6 +24,7 @@ import { kvGet, kvSet, kvDelete, definirFournisseurToken } from './api.js';
 // Authorization). api.ts le lit via le fournisseur enregistré ci-dessous (évite un
 // cycle storage <-> api).
 const TOKEN_KEY = 'voltquiz_token_local';
+const RESET_GENERATION_KEY = 'voltquiz_reset_generation';
 export function lireTokenSession(): string | null {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -217,6 +218,30 @@ export function write(key: string, value: unknown): void {
     });
   }
   notify();
+}
+
+// Applique le reset global avant tout preload : les anciennes écritures en file ne
+// doivent jamais recréer un compte ou une progression supprimés sur le serveur.
+// En l'absence de réseau, on conserve le cache et on réessaiera au prochain démarrage.
+export async function applyResetGeneration(): Promise<void> {
+  try {
+    const health = await apiHealth();
+    const generation = health.resetGeneration || '';
+    if (!generation || localStorage.getItem(RESET_GENERATION_KEY) === generation) return;
+    const cles: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('voltquiz_')) cles.push(key);
+    }
+    for (const key of cles) localStorage.removeItem(key);
+    cacheLecture.clear();
+    pendingMemo = null;
+    localStorage.setItem(RESET_GENERATION_KEY, generation);
+    notify();
+  } catch {
+    // Hors ligne ou API indisponible : ne pas détruire des données locales sur un
+    // simple échec réseau. Le marqueur sera relu au prochain démarrage.
+  }
 }
 
 // En mode 'd1' : pré-charge TOUTES les clés depuis le serveur (/api/kv) dans le cache

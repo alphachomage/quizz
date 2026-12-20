@@ -8,11 +8,16 @@ Aucune compétence en code n'est nécessaire : il suffit de copier-coller quelqu
 ## Créer ton compte (à chaque ouverture de l'appli)
 
 Au lancement, crée ton compte : **pseudo + e-mail + mot de passe** (8 caractères min).
-Tout est stocké **uniquement sur ton PC** (mot de passe hashé, jamais en clair).
-Le pseudo est vérifié automatiquement : les pseudos haineux, discriminatoires ou insultants
-(y compris déguisés, type « nz » sans le « a ») sont refusés. Tu peux te déconnecter via le
-bouton à côté de ton pseudo en haut de l'accueil. Tu peux aussi jouer en **invité**
-(rien n'est enregistré dans ce mode).
+Un **code à 6 chiffres** est ensuite envoyé à ton adresse e-mail : saisis-le dans l'appli
+pour activer le compte. Le code expire après 15 minutes et tu peux en demander un nouveau.
+Ce n'est qu'après cette vérification que tu es connecté.
+
+Le compte et sa progression sont synchronisés avec le serveur ; le navigateur ne garde
+qu'un cache du profil, jamais le mot de passe en clair. Le pseudo est vérifié
+automatiquement : les pseudos haineux, discriminatoires ou insultants sont refusés. Tu peux
+te déconnecter via le bouton à côté de ton pseudo en haut de l'accueil. Tu peux aussi jouer
+en **invité** (rien n'est enregistré dans ce mode). Avec `?stockage=local`, seul le mode
+invité est disponible : un compte hors ligne ne peut pas vérifier son e-mail.
 
 ---
 

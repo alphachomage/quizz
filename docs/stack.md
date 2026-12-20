@@ -59,8 +59,8 @@ src/
 │   ├── hooks/useStorage.ts # useSyncExternalStore sur lib/storage.ts
 │   └── utils/              # mergeThemes.ts · downloadJson.ts
 ├── lib/                    # PUR (pas de React) : 29 modules .ts + types.ts, imports directs (pas de barrel)
-│   └── storage.ts          # STORAGE_KEYS (17 clés voltquiz_*), STORAGE_MODE, read/write/remove,
-│                           #   subscribe/notify, preloadFromServer
+│   └── storage.ts          # STORAGE_KEYS voltquiz_*, STORAGE_MODE, read/write/remove,
+│                           #   subscribe/notify, applyResetGeneration, preloadFromServer
 │       repositories.ts     # 1 repo par clé STORAGE_KEYS (RecordsRepo, XpRepo, GamesRepo...)
 │       nav.ts              # currentOrigin / readUrlParam / rechargerPage (R5)
 │       scoring, draw, dates, streak, xp, series, texte, records, submissions, reports,

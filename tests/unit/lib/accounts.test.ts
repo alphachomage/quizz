@@ -1,7 +1,6 @@
-// Tests des comptes (src/lib/accounts.ts + src/lib/moderation.ts) dans les DEUX modes :
-// - mode 'd1' (défaut) : inscription/connexion via /api/auth/* (fetch mocké, le serveur
-//   fait le PBKDF2) ; le cache local ne contient JAMAIS de hash ni mot de passe ;
-// - mode 'local' (?stockage=local) : hash SHA-256 salé 100 % local.
+// Tests des comptes (src/lib/accounts.ts + src/lib/moderation.ts) :
+// - mode 'd1' : inscription en attente, vérification du code puis connexion ;
+// - mode 'local' : création et connexion de compte refusées, invité conservé.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizePseudo, isValidPseudo, trouverTermeBloque } from '@/lib/moderation.js';
 
@@ -10,9 +9,9 @@ function reponse(ok: boolean, data: unknown, status = ok ? 200 : 500): Response 
   return { ok, status, json: async () => data } as unknown as Response;
 }
 
-// "Serveur" factice : map pseudo (minuscule) -> compte. Le mot de passe attendu est
-// 'secret123' (le vrai hash PBKDF2 est fait côté worker, hors périmètre de ce test).
-let comptesServeur: Map<string, { pseudo: string }>;
+// "Serveur" factice : le mot de passe attendu est 'secret123' et le code '123456'.
+// Le vrai PBKDF2 et l'envoi Resend sont couverts côté worker, hors périmètre ici.
+let comptesServeur: Map<string, { pseudo: string; email: string; verifie: boolean }>;
 let fetchMock: ReturnType<typeof vi.fn>;
 let fetchEnPanne = false;
 
@@ -38,15 +37,45 @@ beforeEach(() => {
       if (comptesServeur.has(n)) {
         return reponse(false, { ok: false, error: 'Ce pseudo est déjà pris.' }, 409);
       }
-      comptesServeur.set(n, { pseudo: body.pseudo });
-      return reponse(true, { ok: true, pseudo: body.pseudo, token: 'tok-inscription' });
+      comptesServeur.set(n, { pseudo: body.pseudo, email: body.email, verifie: false });
+      return reponse(true, { ok: true, pseudo: body.pseudo, verificationRequired: true });
     }
+    if (url.startsWith('/api/auth/verifier')) {
+      const body = JSON.parse(String(init?.body)) as { pseudo: string; code: string };
+      const c = comptesServeur.get(body.pseudo.toLowerCase());
+      if (!c || c.verifie) {
+        return reponse(false, { ok: false, error: 'Code invalide ou compte introuvable.' }, 400);
+      }
+      if (body.code !== '123456') {
+        return reponse(false, { ok: false, error: 'Code incorrect.' }, 401);
+      }
+      c.verifie = true;
+      return reponse(true, {
+        ok: true,
+        pseudo: c.pseudo,
+        email: c.email,
+        token: 'tok-verification',
+      });
+    }
+    if (url.startsWith('/api/auth/renvoyer')) return reponse(true, { ok: true });
     if (url.startsWith('/api/auth/connexion')) {
       const body = JSON.parse(String(init?.body)) as { pseudo: string; password: string };
       const c = comptesServeur.get(body.pseudo.toLowerCase());
       if (!c) return reponse(false, { ok: false, error: 'Aucun compte avec ce pseudo.' }, 404);
       if (body.password !== 'secret123') {
         return reponse(false, { ok: false, error: 'Mot de passe incorrect.' }, 401);
+      }
+      if (!c.verifie) {
+        return reponse(
+          false,
+          {
+            ok: false,
+            error: 'Valide ton adresse e-mail avec le code reçu avant de te connecter.',
+            verificationRequired: true,
+            pseudo: c.pseudo,
+          },
+          403
+        );
       }
       return reponse(true, { ok: true, pseudo: c.pseudo, token: 'tok-connexion' });
     }
@@ -101,23 +130,29 @@ describe('modération des pseudos', () => {
 });
 
 describe('comptes en mode d1 (serveur, défaut)', () => {
-  it('crée un compte via /api/auth/inscription : cache local SANS hash ni mot de passe', async () => {
+  it("inscrit en attente sans session, puis crée le cache seulement après le bon code", async () => {
     const accounts = await importAccounts('d1');
     const res = await accounts.createAccount({
       pseudo: 'testeur',
       email: 't@example.com',
       password: 'secret123',
     });
-    expect(res.ok).toBe(true);
-    expect(fetchMock.mock.calls.some(([u]) => String(u).startsWith('/api/auth/inscription'))).toBe(true);
+    expect(res).toMatchObject({ ok: true, pseudo: 'testeur', verificationRequired: true });
+    expect(accounts.currentSession()).toBe(null);
+    expect(accounts.loadAccounts()).toHaveLength(0);
+    expect(window.localStorage.getItem('voltquiz_token_local')).toBe(null);
+
+    expect((await accounts.verifyAccount('testeur', '000000')).ok).toBe(false);
+    expect(accounts.currentSession()).toBe(null);
+    const verified = await accounts.verifyAccount('testeur', '123456');
+    expect(verified).toMatchObject({ ok: true, pseudo: 'testeur' });
     const cache = accounts.loadAccounts().find((c) => c.pseudo === 'testeur');
     expect(cache).toBeTruthy();
-    expect(cache!.hash).toBeUndefined(); // jamais de hash en cache côté client en mode d1
+    expect(cache!.hash).toBeUndefined();
     expect(cache!.sel).toBeUndefined();
     expect(JSON.stringify(accounts.loadAccounts())).not.toContain('secret123');
     expect(accounts.currentSession()!.pseudo).toBe('testeur');
-    // le token de session serveur est persisté en clé locale (hors STORAGE_KEYS)
-    expect(window.localStorage.getItem('voltquiz_token_local')).toBe('tok-inscription');
+    expect(window.localStorage.getItem('voltquiz_token_local')).toBe('tok-verification');
   });
 
   it('refuse un pseudo déjà pris (409 serveur) et propage le message', async () => {
@@ -144,9 +179,15 @@ describe('comptes en mode d1 (serveur, défaut)', () => {
     if (!res.ok) expect(res.error).toContain('injoignable');
   });
 
-  it('connexion : bon mot de passe = session + token stocké, mauvais = 401 propagé', async () => {
+  it('demande le code à la connexion tant que le compte n’est pas vérifié', async () => {
     const accounts = await importAccounts('d1');
     await accounts.createAccount({ pseudo: 'testeur', email: 't@example.com', password: 'secret123' });
+    const pending = await accounts.connect('testeur', 'secret123');
+    expect(pending.ok).toBe(false);
+    expect(pending.verificationRequired).toBe(true);
+    expect(accounts.currentSession()).toBe(null);
+
+    await accounts.verifyAccount('testeur', '123456');
     expect((await accounts.connect('testeur', 'mauvais')).ok).toBe(false);
     const res = await accounts.connect('testeur', 'secret123');
     expect(res.ok).toBe(true);
@@ -154,65 +195,46 @@ describe('comptes en mode d1 (serveur, défaut)', () => {
     expect(window.localStorage.getItem('voltquiz_token_local')).toBe('tok-connexion');
     accounts.disconnect();
     expect(accounts.currentSession()).toBe(null);
-    expect(window.localStorage.getItem('voltquiz_token_local')).toBe(null); // token révoqué côté client
+    expect(window.localStorage.getItem('voltquiz_token_local')).toBe(null);
+  });
+
+  it('permet de demander un nouveau code', async () => {
+    const accounts = await importAccounts('d1');
+    await accounts.createAccount({ pseudo: 'testeur', email: 't@example.com', password: 'secret123' });
+    expect((await accounts.resendVerification('testeur')).ok).toBe(true);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).startsWith('/api/auth/renvoyer'))).toBe(true);
   });
 });
 
 describe('comptes en mode local (?stockage=local, hors-ligne)', () => {
-  it('crée un compte : mot de passe jamais stocké en clair (hash SHA-256 salé local)', async () => {
+  it('refuse la création et la connexion sans appel serveur ni hash local', async () => {
     const accounts = await importAccounts('local');
-    const res = await accounts.createAccount({
+    const created = await accounts.createAccount({
       pseudo: 'testeur',
       email: 't@example.com',
       password: 'secret123',
     });
-    expect(res.ok).toBe(true);
-    // pas d'appel serveur en mode local
+    expect(created.ok).toBe(false);
+    if (!created.ok) expect(created.error).toContain('hors ligne');
+    expect((await accounts.connect('testeur', 'secret123')).ok).toBe(false);
+    expect(accounts.loadAccounts()).toHaveLength(0);
     expect(fetchMock.mock.calls.some(([u]) => String(u).startsWith('/api/auth/'))).toBe(false);
-    const account = accounts.loadAccounts().find((c) => c.pseudo === 'testeur');
-    expect(account).toBeTruthy();
-    expect(JSON.stringify(accounts.loadAccounts())).not.toContain('secret123');
-    expect(account!.hash).toMatch(/^[0-9a-f]{64}$/); // SHA-256 hex
-    expect(account!.sel).toBeTruthy(); // sel présent, hash salé
-    expect(window.localStorage.getItem('voltquiz_token_local')).toBe(null); // pas de token serveur en local
   });
-  it('refuse un e-mail invalide et un pseudo pris localement', async () => {
+
+  it('ignore une ancienne session de compte local mais conserve le mode invité', async () => {
+    window.localStorage.setItem('voltquiz_session', JSON.stringify({ pseudo: 'ancien', avatar: null }));
     const accounts = await importAccounts('local');
-    await accounts.createAccount({ pseudo: 'testeur', email: 't@example.com', password: 'secret123' });
-    expect(
-      (
-        await accounts.createAccount({
-          pseudo: 'testeur',
-          email: 'autre@example.com',
-          password: 'secret123',
-        })
-      ).ok
-    ).toBe(false);
-    expect(
-      (
-        await accounts.createAccount({
-          pseudo: 'autre',
-          email: 'pas-un-email',
-          password: 'secret123',
-        })
-      ).ok
-    ).toBe(false);
-    expect(accounts.pseudoExists('testeur')).toBe(true);
-  });
-  it('connexion locale : bon mot de passe = session, mauvais = refus', async () => {
-    const accounts = await importAccounts('local');
-    await accounts.createAccount({ pseudo: 'testeur', email: 't@example.com', password: 'secret123' });
-    expect((await accounts.connect('testeur', 'mauvais')).ok).toBe(false);
-    const res = await accounts.connect('testeur', 'secret123');
-    expect(res.ok).toBe(true);
-    expect(accounts.currentSession()!.pseudo).toBe('testeur');
+    expect(accounts.currentSession()).toBe(null);
+    const pseudo = accounts.startGuest();
+    expect(accounts.currentSession()).toEqual({ pseudo, guest: true, avatar: null });
+    expect(accounts.isGuest()).toBe(true);
   });
 });
 
 describe('mode invité (identique dans les deux modes)', () => {
   it('session jetable, pseudo auto, isGuest à true', async () => {
     const accounts = await importAccounts('d1');
-    const pseudo = accounts.startGuest(); // renvoie le pseudo, pas la session
+    const pseudo = accounts.startGuest();
     expect(pseudo).toMatch(/^user-[a-z2-9]{7}$/);
     expect(accounts.currentSession()).toEqual({
       pseudo,
