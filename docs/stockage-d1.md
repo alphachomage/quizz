@@ -171,7 +171,7 @@ puis `curl localhost:5173/api/kv/test` -> `{"ok":true,"key":"test","value":42}`.
   `/api/matchmaking` (WebSocket de la file classée — token vérifié avant
   l'upgrade, ELO lu en base, DO singleton `MATCHMAKING`),
   `/api/ping|health` (ouverts), `/api/stats` (session), `/api/csp-report` (ouvert).
-  Toutes : validation, `Cache-Control: no-store`, rate limit 30/min/IP + 5/min sur
+  Toutes : validation, `Cache-Control: no-store`, rate limit 30/min/IP + 10/min sur
   `/api/auth/*` (dans `worker.ts`). Plafond de body : 64 Ko en général,
   **1 Mo pour `/api/kv/*`** (l'historique `voltquiz_parties` — 500 parties avec
   détail — dépasse 64 Ko).

@@ -47,8 +47,8 @@ tests/
 │                                 #   api-auth-codeami, api-email-verification (code, expiration, tentatives, Resend),
 │                                 #   api-classement, api-duel-pseudo,
 │                                 #   api-room-config, api-records-xp, api-admin-soumissions,
-│                                 #   api-questions-communautaires, api-elo + duel-engine
-│                                 #   (moteur de duel en ligne : machine à états complète,
+│                                 #   api-questions-communautaires, api-elo, rate-limit
+│                                 #   + duel-engine (moteur de duel en ligne : machine à états complète,
 │                                 #   module pur testé sans workerd)
 ├── unit/features/                # account-verification (formulaire -> code -> connexion),
 │                                 #   game-draw, result-persist, stats-compute,
