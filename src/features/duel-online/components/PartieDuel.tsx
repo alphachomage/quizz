@@ -30,6 +30,7 @@ export default function PartieDuel({ duel, pseudo, themes }: PartieDuelProps): R
   const scoreLocal = etat.pseudoLocal ? etat.scores[etat.pseudoLocal] || 0 : 0;
   const scoreAdversaire = adversaire ? etat.scores[adversaire.normalise] || 0 : 0;
   const maReponseManche = manche && etat.pseudoLocal ? manche.reponses[etat.pseudoLocal] : undefined;
+  const infoManche = question?.manche ?? null;
 
   if (!question) {
     return (
@@ -45,6 +46,11 @@ export default function PartieDuel({ duel, pseudo, themes }: PartieDuelProps): R
         <span className="duel-compte">
           Question {etat.indexQuestion + 1}/{etat.questions.length}
         </span>
+        {infoManche && (
+          <span className={infoManche.bonus ? 'chip manche bonus' : 'chip manche'}>
+            Manche {infoManche.round}/3{infoManche.bonus ? ' · BONUS ×2' : ''}
+          </span>
+        )}
         <div className="duel-scores">
           <span className="duel-score">
             <Icon nom="user" taille={14} /> {pseudo} : <strong>{scoreLocal}</strong>

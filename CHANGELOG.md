@@ -5,6 +5,16 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Publié
 
+### Modifié (duels amicaux entre amis)
+- **Mêmes règles de score que le solo** : les duels de type `amical` utilisent désormais
+  `roundInfo` — sur 10 questions, les 2 dernières valent x2 — puis le bonus de série
+  additif plafonné à +10, ajouté après le x2. L'écran affiche les manches et le bonus,
+  comme en solo. Une partie parfaite vaut 285 points. Le serveur annonce la manche dans un
+  champ optionnel, compatible avec les anciens clients et sans recalculer les historiques.
+  La version du barème est persistée dans chaque room : les duels déjà créés conservent leur
+  ancien scoring jusqu'à leur fin, sans changement de règles en cours de partie.
+  Le matchmaking classé conserve son scoring précédent, sans x2 de manche (245 points parfaits).
+
 ### Ajouté (domaine personnalisé)
 - **Domaine public `https://vquizz.com`** : le Worker répond en HTTPS sur ce domaine et
   `/api/health` y expose la génération de reset. `ALLOWED_ORIGINS` accepte désormais ce

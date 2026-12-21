@@ -9,17 +9,18 @@
 //   (graine serveur commune), le serveur compare les 2 propositions, diffuse le
 //   set retenu SANS la bonne réponse, vérifie chaque réponse et calcule les
 //   scores. Le temps de réponse est mesuré par le serveur, jamais déclaré.
-// - Score : pointsFor (formule partagée avec le client, src/lib/scoring.ts)
-//   + bonus de série plafonné à +10. Pas de x2 de manche en duel en ligne.
+// - Score amical : mêmes manches que le solo (roundInfo, 2 dernières questions x2
+//   sur 10) + bonus de série plafonné à +10 après le x2. Le classé reste sans x2.
 // - Déconnexion : 1 reconnexion de 25 s par joueur et par duel, ensuite forfait.
 // - Types : 'amical' (entre amis, hors ELO) et 'classe' (matchmaking, ELO).
 // - Formats 'tour_par_tour' et 'asynchrone' prévus (colonne format en base)
 //   mais non actifs : lireConfigDuel les refuse pour l'instant.
 
-import { pointsFor, dureePourNiveau } from '../src/lib/scoring.js';
+import { pointsFor, dureePourNiveau, roundInfo, type RoundInfo } from '../src/lib/scoring.js';
 import {
   RECONNEXION_MS,
   STREAK_BONUS_MAX,
+  VERSION_SCORING_DUEL,
   canoniqueQuestions,
   questionPublique,
   validerQuestionsDuel,
@@ -47,6 +48,7 @@ export class DuelEngine {
   constructor(config: ConfigDuel, seed: string, creeLe = new Date().toISOString()) {
     this.etat = {
       config,
+      versionScoring: VERSION_SCORING_DUEL,
       seed,
       statut: 'attente',
       joueurs: [],
@@ -135,9 +137,20 @@ export class DuelEngine {
     return { ok: true, debut: true };
   }
 
+  private infoManche(index: number): RoundInfo | undefined {
+    // Une room persistée sans version garde l'ancien barème : jamais de changement en cours de partie.
+    if (
+      this.etat.config.type !== 'amical' ||
+      (this.etat.versionScoring ?? 0) < VERSION_SCORING_DUEL
+    ) {
+      return undefined;
+    }
+    return roundInfo(index, this.etat.questions.length);
+  }
+
   /** Questions diffusables aux clients (sans la bonne réponse). */
   questionsPubliques(): QuestionPublique[] {
-    return this.etat.questions.map((q, i) => questionPublique(q, i));
+    return this.etat.questions.map((q, i) => questionPublique(q, i, this.infoManche(i)));
   }
 
   questionCourante(): { index: number; question: QuestionPublique; debutLe: number } | null {
@@ -146,7 +159,7 @@ export class DuelEngine {
     if (!q) return null;
     return {
       index: this.etat.indexQuestion,
-      question: questionPublique(q, this.etat.indexQuestion),
+      question: questionPublique(q, this.etat.indexQuestion, this.infoManche(this.etat.indexQuestion)),
       debutLe: this.etat.debutQuestionLe,
     };
   }
@@ -186,7 +199,10 @@ export class DuelEngine {
     if (correct) {
       j.streak += 1;
       j.bonnes += 1;
-      points = pointsFor(true, tempsMs / 1000, false, duree) + Math.min(j.streak - 1, STREAK_BONUS_MAX);
+      const bonusManche = this.infoManche(index)?.bonus ?? false;
+      // Comme en solo : le bonus de série est additif APRÈS le x2 de manche.
+      points =
+        pointsFor(true, tempsMs / 1000, bonusManche, duree) + Math.min(j.streak - 1, STREAK_BONUS_MAX);
     } else {
       j.streak = 0;
     }

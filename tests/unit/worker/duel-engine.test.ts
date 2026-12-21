@@ -7,7 +7,7 @@ import {
   DUEL_QUESTIONS_EN_LIGNE,
   RECONNEXION_MS,
 } from '../../../durable-objects/duel-types.js';
-import type { ConfigDuel, QuestionDuel } from '../../../durable-objects/duel-types.js';
+import type { ConfigDuel, QuestionDuel, TypeDuel } from '../../../durable-objects/duel-types.js';
 import { pointsFor } from '../../../src/lib/scoring.js';
 
 const CONFIG: ConfigDuel = {
@@ -29,15 +29,15 @@ function questionsFactices(n = DUEL_QUESTIONS_EN_LIGNE, niveau = 'facile'): Ques
   }));
 }
 
-function moteurPret(): DuelEngine {
-  const m = new DuelEngine(CONFIG, 'seed-test', '2026-01-01T00:00:00.000Z');
+function moteurPret(type: TypeDuel = 'amical'): DuelEngine {
+  const m = new DuelEngine({ ...CONFIG, type }, 'seed-test', '2026-01-01T00:00:00.000Z');
   expect(m.ajouterJoueur('alice', 'Alice').ok).toBe(true);
   expect(m.ajouterJoueur('bob', 'Bob').ok).toBe(true);
   return m;
 }
 
-function moteurEnCours(niveau = 'facile'): { m: DuelEngine; t0: number } {
-  const m = moteurPret();
+function moteurEnCours(niveau = 'facile', type: TypeDuel = 'amical'): { m: DuelEngine; t0: number } {
+  const m = moteurPret(type);
   const t0 = 1_000_000;
   expect(m.recevoirQuestions('alice', questionsFactices(DUEL_QUESTIONS_EN_LIGNE, niveau), 'v1', t0).ok).toBe(true);
   const r = m.recevoirQuestions('bob', questionsFactices(DUEL_QUESTIONS_EN_LIGNE, niveau), 'v1', t0);
@@ -172,6 +172,102 @@ describe('réponses scorées par le serveur', () => {
     expect(m.repondre('alice', 0, 1, t0 + 1).ok).toBe(false); // double réponse
     const m2 = new DuelEngine(CONFIG, 'seed');
     expect(m2.repondre('alice', 0, 0, 0).ok).toBe(false); // pas en cours
+  });
+});
+
+describe('alignement du scoring amical sur le solo', () => {
+  function jouerPartieParfaite(type: TypeDuel) {
+    const { m, t0 } = moteurEnCours('facile', type);
+    let maintenant = t0;
+    for (let i = 0; i < DUEL_QUESTIONS_EN_LIGNE; i++) {
+      const q = m.etat.questions[i];
+      m.repondre('alice', i, q.bonne, maintenant);
+      if (i < DUEL_QUESTIONS_EN_LIGNE - 1) {
+        maintenant += 1000;
+        m.questionSuivante(maintenant);
+      }
+    }
+    return m.etat.joueurs[0];
+  }
+
+  it('applique les 2 dernières questions x2 puis la série : 285 points comme en solo', () => {
+    const alice = jouerPartieParfaite('amical');
+    expect(alice.reponses[7].points).toBe(27); // 20 + 7 de série, sans x2
+    expect(alice.reponses[8].points).toBe(48); // 40 + 8 de série
+    expect(alice.reponses[9].points).toBe(49); // 40 + 9 de série
+    expect(alice.score).toBe(285);
+  });
+
+  it('conserve le scoring précédent du classé, sans x2 de manche', () => {
+    const alice = jouerPartieParfaite('classe');
+    expect(alice.reponses[8].points).toBe(28); // 20 + 8 de série
+    expect(alice.reponses[9].points).toBe(29); // 20 + 9 de série
+    expect(alice.score).toBe(245);
+  });
+
+  it('annonce les manches dans les questions publiques seulement en amical', () => {
+    const { m, t0 } = moteurEnCours();
+    const publiques = m.questionsPubliques();
+    expect(publiques[7].manche).toEqual({ round: 2, bonus: false });
+    expect(publiques[8].manche).toEqual({ round: 3, bonus: true });
+    expect(publiques[9].manche).toEqual({ round: 3, bonus: true });
+
+    for (let i = 0; i < 8; i++) m.questionSuivante(t0 + i);
+    expect(m.questionCourante()?.question.manche).toEqual({ round: 3, bonus: true });
+
+    const classe = moteurEnCours('facile', 'classe');
+    expect(classe.m.questionsPubliques()[8].manche).toBeUndefined();
+  });
+  it('gère erreur et timeout sur une question x2 sans mélanger les séries', () => {
+    const { m, t0 } = moteurEnCours();
+    let maintenant = t0;
+    for (let i = 0; i < 8; i++) {
+      const q = m.etat.questions[i];
+      m.repondre('alice', i, q.bonne, maintenant);
+      m.repondre('bob', i, q.bonne, maintenant);
+      maintenant += 1000;
+      m.questionSuivante(maintenant);
+    }
+
+    const q8 = m.etat.questions[8];
+    m.repondre('alice', 8, (q8.bonne + 1) % 4, maintenant);
+    m.repondre('bob', 8, q8.bonne, maintenant);
+    expect(m.etat.joueurs[0].reponses[8].points).toBe(0);
+    expect(m.etat.joueurs[0].streak).toBe(0);
+    expect(m.etat.joueurs[1].reponses[8].points).toBe(48);
+    expect(m.etat.joueurs[1].streak).toBe(9);
+
+    maintenant += 1000;
+    m.questionSuivante(maintenant);
+    m.expirerQuestion();
+    expect(m.etat.joueurs[1].reponses[9].points).toBe(0);
+    expect(m.etat.joueurs[1].streak).toBe(0);
+  });
+
+  it("fige le barème lors de la réhydratation d'une room persistée", () => {
+    const { m, t0 } = moteurEnCours();
+    let maintenant = t0;
+    for (let i = 0; i < 8; i++) {
+      m.repondre('alice', i, m.etat.questions[i].bonne, maintenant);
+      maintenant += 1000;
+      m.questionSuivante(maintenant);
+    }
+
+    const etatNouveau = JSON.parse(JSON.stringify(m.etat)) as typeof m.etat;
+    const etatAncien = JSON.parse(JSON.stringify(m.etat)) as typeof m.etat;
+    delete etatAncien.versionScoring;
+    const nouveau = DuelEngine.depuisJSON(etatNouveau);
+    const ancien = DuelEngine.depuisJSON(etatAncien);
+    const bonne = m.etat.questions[8].bonne;
+
+    expect(nouveau.questionCourante()?.question.manche?.bonus).toBe(true);
+    expect(ancien.questionCourante()?.question.manche).toBeUndefined();
+    nouveau.repondre('alice', 8, bonne, maintenant);
+    ancien.repondre('alice', 8, bonne, maintenant);
+    expect(nouveau.etat.joueurs[0].reponses[8].points).toBe(48);
+    expect(ancien.etat.joueurs[0].reponses[8].points).toBe(28);
+    expect(nouveau.etat.joueurs[0].score).toBe(236);
+    expect(ancien.etat.joueurs[0].score).toBe(216);
   });
 });
 

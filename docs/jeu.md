@@ -61,9 +61,16 @@ Règles validées par le client. Le **serveur fait foi** (arbitre) : détails da
   tirages différents -> duel annulé). Délai d'initialisation de 60 s
   (`INITIALISATION_MS`) pour recevoir les 2 tirages : au-delà, le joueur prêt gagne
   par forfait (un joueur connecté mais idle ne bloque pas la room).
-- **Score** : calculé par le SERVEUR — `pointsFor` (formule partagée
-  `src/lib/scoring.ts`) + bonus de série plafonné à +10 (`STREAK_BONUS_MAX`). Pas de
-  x2 de manche en duel en ligne. Temps de réponse mesuré par le serveur.
+- **Score amical** : calculé par le SERVEUR avec les mêmes règles que le solo —
+  `pointsFor` + `roundInfo` (sur 10 questions, les 2 dernières sont en x2), puis bonus de
+  série additif plafonné à +10 (`STREAK_BONUS_MAX`) ajouté APRÈS le x2. Une nouvelle partie
+  parfaite vaut 285 points, comme en solo. Temps de réponse mesuré par le serveur. La manche est
+  jointe à chaque question publique dans un champ optionnel, pour l'affichage et la
+  resynchronisation ; les anciens payloads restent acceptés et les historiques ne sont pas
+  recalculés. `versionScoring` est persisté dans la room : une room créée avant ce changement
+  conserve son ancien barème, sans annonce de manche, jusqu'à la fin du duel.
+- **Score classé** : inchangé — `pointsFor` sans x2 de manche + bonus de série plafonné à
+  +10 ; une partie parfaite vaut 245 points.
 - **Timer** : 10 s par question (+3 s si « dur », `dureePourNiveau`), géré par les
   alarms du Durable Object ; pause de 2,5 s (`PAUSE_ENTRE_QUESTIONS_MS`) entre les
   questions pour le feedback de manche.

@@ -54,7 +54,8 @@ tests/
 │                                 #   game-draw, result-persist, stats-compute,
 │                                 #   duelReducer (machine à états client du duel en ligne,
 │                                 #   module pur), duel-online (parcours composant complet
-│                                 #   avec faux WebSocket : lobby → salon → partie → résultat)
+│                                 #   avec faux WebSocket : lobby → salon → partie → résultat),
+│                                 #   duel-partie-bonus (manches x2 affichées en amical seulement)
 ├── integration/                  # game-solo, game-duel, game-rogue, game-daily, game-quit,
 │                                 # app-shell (parcours complet invité -> partie)
 ├── scripts/                      # quality, questions-import, questions-lint, reset-user-data,
@@ -78,8 +79,8 @@ tests/
 - Timers factices (`vi.useFakeTimers()`) pour le minuteur ; `Math.random` mocké
   (`mulberry32(seed)`) pour des tirages déterministes ; `localStorage.clear()` entre tests.
 - Seuls les tests `tests/data/` chargent le vrai corpus : les autres utilisent les fixtures.
-- Les scores exacts sont vérifiés (solo 285 pts/10 bonnes, duel 175/joueur,
-  quotidien 245).
+- Les scores exacts sont vérifiés (solo 285 pts/10 bonnes, duel local 175/joueur,
+  duel en ligne amical 285, classé 245, quotidien 245).
 - Avant chaque merge (règle 11, en local — plus de CI GitHub) : `npm run lint` +
   `typecheck` + `lint:arch` + `test` + `build` + `wrangler deploy --dry-run` (prod) +
   `npm run deploy:preview -- --dry-run` (preview, voir `docs/deploiement.md`).

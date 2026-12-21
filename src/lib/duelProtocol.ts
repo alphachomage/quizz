@@ -5,6 +5,7 @@
 // Module pur : aucune API DOM, testable unitairement.
 
 import type { LevelId } from './types.js';
+import type { RoundInfo } from './scoring.js';
 
 /** Nombre de questions par duel — miroir de DUEL_QUESTIONS_EN_LIGNE (duel-types.ts). */
 export const DUEL_QUESTIONS_EN_LIGNE = 10;
@@ -35,6 +36,7 @@ export interface QuestionPubliqueClient {
   niveau: string;
   themeId?: string;
   duree: number;
+  manche?: RoundInfo; // optionnel : absent chez les anciens serveurs et en classé
 }
 
 export interface JoueurPresence {

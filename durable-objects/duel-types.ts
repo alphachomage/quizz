@@ -3,13 +3,14 @@
 // et les tests. Identifiants métier en français, comme le reste du serveur (api/,
 // durable-objects/) ; commentaires en français (règle 2).
 
-import { dureePourNiveau } from '../src/lib/scoring.js';
+import { dureePourNiveau, type RoundInfo } from '../src/lib/scoring.js';
 
 export const DUEL_QUESTIONS_EN_LIGNE = 10; // questions par duel en ligne (décision client)
 export const RECONNEXION_MS = 25_000; // 1 reconnexion de 25 s par joueur et par duel
 export const PAUSE_ENTRE_QUESTIONS_MS = 2_500; // feedback de manche avant la question suivante
 export const INITIALISATION_MS = 60_000; // délai max pour que les 2 joueurs envoient leur tirage
 export const STREAK_BONUS_MAX = 10; // bonus de série plafonné (règles docs/jeu.md)
+export const VERSION_SCORING_DUEL = 2; // 2 = manches solo en amical ; absence = barème historique
 export const TAILLE_MESSAGE_MAX = 64 * 1024; // plafond d'un message WebSocket entrant (anti-abus)
 
 export type TypeDuel = 'amical' | 'classe'; // 'classe' = ELO (matchmaking), 'amical' = hors ELO
@@ -67,9 +68,10 @@ export interface QuestionPublique {
   niveau: string;
   themeId?: string;
   duree: number; // secondes (10 s, +3 s si niveau « dur »)
+  manche?: RoundInfo; // annoncée en amical ; absente en classé et chez les anciens serveurs
 }
 
-export function questionPublique(q: QuestionDuel, index: number): QuestionPublique {
+export function questionPublique(q: QuestionDuel, index: number, manche?: RoundInfo): QuestionPublique {
   return {
     index,
     q: q.q,
@@ -77,6 +79,7 @@ export function questionPublique(q: QuestionDuel, index: number): QuestionPubliq
     niveau: q.niveau,
     themeId: q.themeId,
     duree: dureePourNiveau(q.niveau),
+    ...(manche ? { manche } : {}),
   };
 }
 
@@ -102,6 +105,7 @@ export interface JoueurDuel {
 /** État complet du duel, sérialisable tel quel dans le storage du Durable Object. */
 export interface EtatDuel {
   config: ConfigDuel;
+  versionScoring?: number; // absent dans les anciennes rooms : conserve leur barème jusqu'à la fin
   seed: string; // graine serveur du tirage (les 2 clients tirent la même série)
   statut: StatutDuel;
   joueurs: JoueurDuel[]; // 0 à 2, dans l'ordre d'arrivée
