@@ -1,10 +1,11 @@
-# Déploiement (Cloudflare Workers) — 4 environnements
+# Déploiement (Cloudflare Workers)
 
 | Environnement | Commande | URL / vars | Base D1 |
 |---|---|---|---|
 | dev local | `npm run dev` | http://localhost:5173 (Vite génère manifeste + corpus.json au démarrage), D1 locale sqlite | locale (workerd) |
 | preview local | `npm run preview` | http://localhost:4173 (build prod servie, sans worker) | aucune (retombe sur le cache local) |
-| preview Cloudflare | `npm run deploy:preview` | https://voltquiz-preview.joris-leo81.workers.dev (`ENVIRONMENT=preview`) | `voltquiz-preview`, isolée de la prod |
+| preview Cloudflare manuelle | `npm run deploy:preview` | https://voltquiz-preview.joris-leo81.workers.dev (`ENVIRONMENT=preview`) | `voltquiz-preview`, isolée de la prod |
+| preview de branche | `npx wrangler preview` | URL générée par Cloudflare (`ENVIRONMENT=preview`) | `voltquiz-preview` partagée ; Durable Objects isolés |
 | prod | `npm run deploy` (ou auto par Cloudflare) | https://vquizz.com (`ENVIRONMENT=production`) | `voltquiz`, distante (prod) |
 
 L'URL publique canonique est **https://vquizz.com**. L'adresse
@@ -78,6 +79,17 @@ reset pour ignorer la configuration redirigée de `dist/` après un build previe
 (Workers & Pages > *Builds*) et **déploie automatiquement chaque push sur `main`** en
 production. Aucun secret Cloudflare n'est stocké dans GitHub.
 
+### Previews de branches
+
+Les pushes hors `main` utilisent **`npx wrangler preview`** dans le champ **Preview command**
+de Workers Builds. Le bloc `[previews]` de `wrangler.toml` est obligatoire : il déclare les
+variables de preview, la D1 `voltquiz-preview` et le KV `ROOMS_PREVIEW` partagés, sans jamais
+reprendre les IDs de production. Les classes et migrations Durable Objects restent au niveau
+principal ; Cloudflare isole automatiquement leur namespace et leur stockage pour chaque branche.
+
+Ne pas remplacer cette commande par `npm run deploy:preview` dans Workers Builds : ce script
+déploie le Worker séparé `voltquiz-preview`, alors que le système CI attend le Worker `voltquiz`.
+
 - Avant chaque push, en local : les vérifications de la règle 11 d'`AGENTS.md` (`lint`,
   `typecheck`, `lint:arch`, `test`, `build`, dry-runs prod et preview) — c'est le
   contrat de merge, il n'y a plus de filet CI côté GitHub.
@@ -92,7 +104,7 @@ production. Aucun secret Cloudflare n'est stocké dans GitHub.
 `[vars]` (prod) : `ENVIRONMENT`, `APP_VERSION`, `CSP_REPORT_ONLY` (true = CSP en
 observation 48 h avec rapports sur `/api/csp-report`, puis false pour appliquer),
 `ALLOWED_ORIGINS`.
-`[env.preview.vars]` : mêmes clés avec `ENVIRONMENT = "preview"`,
+`[env.preview.vars]` et `[previews.vars]` : mêmes clés avec `ENVIRONMENT = "preview"`,
 `CSP_REPORT_ONLY = "true"` et l'origine `voltquiz-preview`.
 Accès admin : pas de var d'env — flag `admin = 1` sur le compte en table D1 `comptes`
 (promu par `wrangler d1 execute`, voir `docs/features/admin.md`).

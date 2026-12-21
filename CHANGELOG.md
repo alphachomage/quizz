@@ -46,6 +46,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Corrigé (previews de branches)
+- **Configuration `previews` ajoutée dans `wrangler.toml`** pour permettre à Workers Builds
+  d'exécuter `npx wrangler preview` : variables de preview, D1/KV de staging existantes et
+  bindings Durable Objects, dont le stockage est isolé automatiquement par Cloudflare. Les
+  ressources de production ne sont pas utilisées.
+
 ### Modifié (connexion et inscription)
 - **Rate limit `/api/auth/*` porté de 5 à 10 requêtes/min/IP** : les parcours de connexion,
   d'inscription et de vérification e-mail disposent de davantage de marge, tout en conservant

@@ -50,6 +50,29 @@ new_sqlite_classes = ["DuelRoom"]
 tag = "v2"
 new_sqlite_classes = ["Matchmaking"]
 
+[previews.vars]
+ENVIRONMENT = "preview"
+APP_VERSION = "0.1.0"
+CSP_REPORT_ONLY = "true"
+ALLOWED_ORIGINS = "https://voltquiz-preview.joris-leo81.workers.dev"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "voltquiz-preview"
+database_id = "d4dec6d8-0109-45fa-a810-c36828667f1b"
+
+[[previews.kv_namespaces]]
+binding = "ROOMS"
+id = "296f497e59264fdf90268e839d976f91"
+
+[[previews.durable_objects.bindings]]
+name = "DUEL_ROOMS"
+class_name = "DuelRoom"
+
+[[previews.durable_objects.bindings]]
+name = "MATCHMAKING"
+class_name = "Matchmaking"
+
 [env.preview]
 name = "voltquiz-preview"
 
