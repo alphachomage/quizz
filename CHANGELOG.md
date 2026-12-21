@@ -46,6 +46,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage s
 
 ## Non publié
 
+### Modifié (connexion et inscription)
+- **Rate limit `/api/auth/*` porté de 5 à 10 requêtes/min/IP** : les parcours de connexion,
+  d'inscription et de vérification e-mail disposent de davantage de marge, tout en conservant
+  une protection contre le brute-force. Les autres routes API restent limitées à 30 req/min/IP.
+  Un test du Worker vérifie que les 10 premières requêtes passent et que la 11e reçoit une 429.
+
 ### Ajouté (duel en ligne, phase 5/5 : matchmaking classé)
 - **Matchmaking contre un inconnu** : Durable Object singleton `Matchmaking`
   (`durable-objects/Matchmaking.ts`, binding `MATCHMAKING` + migration wrangler

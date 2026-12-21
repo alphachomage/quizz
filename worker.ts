@@ -79,7 +79,7 @@ function secure(answer: Response, env: Env, cacheControl?: string, hote = ''): R
   });
 }
 
-// --- Rate limiting simple en mémoire (30 req/min/IP sur /api/*, 5/min sur /api/auth/*
+// --- Rate limiting simple en mémoire (30 req/min/IP sur /api/*, 10/min sur /api/auth/*
 // contre le brute-force de mots de passe) ---
 const fenetres = new Map<string, number[]>(); // ip -> [timestamps]
 function rateLimite(bee: Env, ip: string, limite = 30): boolean {
@@ -98,9 +98,9 @@ export default {
     const url = new URL(request.url);
     const ip = request.headers.get('cf-connecting-ip') || 'inconnu';
 
-    // --- API : rate limiting (30 req/min/IP, 5/min sur /api/auth/*) puis routeur ---
+    // --- API : rate limiting (30 req/min/IP, 10/min sur /api/auth/*) puis routeur ---
     if (url.pathname.startsWith('/api/')) {
-      const limite = url.pathname.startsWith('/api/auth/') ? 5 : 30;
+      const limite = url.pathname.startsWith('/api/auth/') ? 10 : 30;
       if (!rateLimite(env, ip, limite)) {
         internalCounters.hits429 += 1; // exposé via /api/stats (tableau de bord admin)
         return new Response(

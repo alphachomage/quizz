@@ -31,7 +31,7 @@ manifest, JSON ; `public, max-age=31536000, immutable` sur `/assets/*` (hashés)
 ## API (`worker.ts` -> `worker-api.ts` = routeur fin -> `api/*.ts`, un fichier par groupe de routes)
 
 - **Rate limiting** en mémoire -> **429** (`rateLimite` dans `worker.ts`) : **30 req/min/IP**
-  sur `/api/*`, **5 req/min/IP sur `/api/auth/*`** (anti brute-force de mots de passe).
+  sur `/api/*`, **10 req/min/IP sur `/api/auth/*`** (anti brute-force de mots de passe).
 - **Vérification e-mail** : code aléatoire à 6 chiffres envoyé par l'API HTTPS Resend
   (`api/resend.ts`), hash **PBKDF2 100 000 itérations + sel** dans `verifications_email`,
   expiration 15 min, 5 tentatives puis nouveau code requis. Les secrets
